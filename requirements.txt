@@ -1,0 +1,10 @@
+# BobFix AI — Python Dependencies
+
+# Jira REST API
+requests>=2.31.0
+
+# IBM watsonx AI SDK (optional — system runs in offline mode without it)
+ibm-watsonx-ai>=0.2.6
+
+# Environment variable management
+python-dotenv>=1.0.0

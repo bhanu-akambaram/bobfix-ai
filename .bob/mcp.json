@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "jira-middleware": {
+      "command": "C:\\Users\\BhanuKumarAkambaram\\AppData\\Local\\Programs\\Python\\Python311\\Scripts\\mcp-atlassian.exe",
+      "args": [
+        "--jira-url", "https://ibm-middleware.atlassian.net",
+        "--jira-projects-filter", "BICI,BOCII,CATI,PIEI,BOC,CAT,IWHI,PIE,WB,YAI,YAIC,MWS,NUM,OTN,CCE",
+        "--read-only"
+      ],
+      "_projects_by_category": {
+        "Middleware Team Project":   ["BICI", "BOCII", "CATI", "PIEI"],
+        "webMethods IC (IS)":        ["IWHI", "PIE", "WB"],
+        "webMethods.io B2B":         ["BOC", "CAT"],
+        "API Management":            ["YAI", "YAIC"],
+        "webMethods BPMS (MWS)":     ["MWS"],
+        "Integration & API UM":      ["NUM"],
+        "webMethods TN":             ["OTN"],
+        "webMethods BPMS (CC)":      ["CCE"]
+      },
+      "env": {
+        "JIRA_URL": "https://ibm-middleware.atlassian.net",
+        "JIRA_USERNAME": "${JIRA_USER_EMAIL}",
+        "JIRA_API_TOKEN": "${JIRA_API_TOKEN}",
+        "JIRA_PROJECTS_FILTER": "BICI,BOCII,CATI,PIEI,BOC,CAT,IWHI,PIE,WB,YAI,YAIC,MWS,NUM,OTN,CCE",
+        "JIRA_SSL_VERIFY": "true"
+      }
+    }
+  }
+}
