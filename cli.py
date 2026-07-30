@@ -44,7 +44,7 @@ from config.settings import AppConfig
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="ibm-webmethods-support-intelligence",
+        prog="ibm-webmethods-jira-support-intelligence",
         description=(
             "IBM webMethods Support Intelligence (BobFix AI) — JIRA-First Engineering "
             "Intelligence Agent for IBM webMethods. Always retrieves live JIRA data before analysis."
