@@ -33,7 +33,7 @@ class JiraConfig:
     api_token: str = field(default_factory=lambda: os.getenv("JIRA_API_TOKEN", ""))
     max_results: int = field(default_factory=lambda: int(os.getenv("JIRA_MAX_RESULTS", "20")))
     projects: list = field(default_factory=lambda: os.getenv(
-        "JIRA_PROJECTS", "BOC,BOCII,BICI,IWHI,WB,CAT,CATI,OTN,MWS,YAI,YAIC,NUM,PIE,PIEI,CCE,RGHSUM"
+        "JIRA_PROJECTS", "BOC,BOCII,BICI,IWHI,WB,CAT,CATI,OTN,MWS,YAI,YAIC,NUM,PIE,PIEI,CCE,RGHSUM,SUM,SBP"
     ).split(","))
 
     @property
