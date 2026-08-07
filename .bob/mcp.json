@@ -15,13 +15,15 @@
         "webMethods BPMS (MWS)":     ["MWS"],
         "Integration & API UM":      ["NUM"],
         "webMethods TN":             ["OTN"],
-        "webMethods BPMS (CC)":      ["CCE"]
+        "webMethods BPMS (CC)":      ["CCE"],
+        "wM Update Manager":         ["SUM"],
+        "wM Business Console":       ["SBP"]
       },
       "env": {
         "JIRA_URL": "https://ibm-middleware.atlassian.net",
         "JIRA_USERNAME": "${JIRA_USER_EMAIL}",
         "JIRA_API_TOKEN": "${JIRA_API_TOKEN}",
-        "JIRA_PROJECTS_FILTER": "BICI,BOCII,CATI,PIEI,BOC,CAT,IWHI,PIE,WB,YAI,YAIC,MWS,NUM,OTN,CCE",
+        "JIRA_PROJECTS_FILTER": "BICI,BOCII,CATI,PIEI,BOC,CAT,IWHI,PIE,WB,YAI,YAIC,MWS,NUM,OTN,CCE,SUM,SBP",
         "JIRA_SSL_VERIFY": "true"
       }
     }

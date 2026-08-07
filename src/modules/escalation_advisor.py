@@ -1,5 +1,5 @@
 """
-IBM webMethods Support Intelligence (BobFix AI) - Module 5: Escalation Advisor
+IBM webMethods Support Intelligence - Module 5: Escalation Advisor
 Applies rule-based logic to determine whether Engineering escalation is required
 and classifies the issue into a support disposition category.
 """
@@ -60,6 +60,10 @@ class EscalationAdvisor:
         issue,
     ) -> EscalationDecision:
         """Evaluate all signals and return an EscalationDecision."""
+        logger.info(
+            "EscalationAdvisor.decide: defects=%d | confidence=%.2f | recurring=%s",
+            len(defects), reasoning_output.confidence_score, reasoning_output.recurring_pattern_detected,
+        )
 
         # 0. Consulting / product-capability question — answer without escalation
         if getattr(issue, "is_consulting_query", False):

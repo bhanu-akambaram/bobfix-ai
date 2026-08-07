@@ -1,5 +1,5 @@
 """
-IBM webMethods Support Intelligence (BobFix AI) - Main Orchestrator
+IBM webMethods Support Intelligence - Main Orchestrator
 JIRA-First Architecture:
 
   Required Flow:
@@ -28,13 +28,14 @@ from modules.escalation_advisor import EscalationAdvisor
 from modules.productivity_assistant import ProductivityAssistantModule
 from modules.analysis_engine import AnalysisEngine, AnalysisResult
 from modules.report_generator import ReportGenerator
+from modules.semantic_search import SemanticSearchModule, merge_jql_and_semantic
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass
-class BobFixReport:
-    """Complete output report from one BobFix AI analysis run."""
+class WMSupportReport:
+    """Complete output report from one webMethods Support Intelligence analysis run."""
     problem_summary: str
     issue: object                   # ExtractedIssue
     defects: list
@@ -101,10 +102,11 @@ class BobFixReport:
           7. Details for Engineering Team if Qualified to Report
           8. Suggested Actions / Recommendations
           9. Final Recommendation
+        Appends a feedback prompt so the engineer knows how to submit corrections.
         """
         from modules.report_generator import ReportGenerator
         rg = ReportGenerator()
-        return rg.generate_standard_report(
+        report = rg.generate_standard_report(
             investigation=self.investigation,
             issue=self.issue,
             defects=self.defects,
@@ -114,10 +116,27 @@ class BobFixReport:
             escalation=self.escalation,
         )
 
+        # Append the feedback prompt if a session was opened for this run.
+        session_id = getattr(self.productivity, "feedback_session_id", "")
+        if session_id:
+            report += (
+                f"\n{'='*70}\n"
+                f"FEEDBACK — RCA Correction\n"
+                f"{'='*70}\n"
+                f"Session ID : {session_id}\n\n"
+                f"If the Root Cause above is incorrect or incomplete, submit a correction:\n"
+                f"  python cli.py --feedback {session_id} \"<your corrected root cause>\"\n\n"
+                f"Your correction will be stored and injected as a few-shot example into\n"
+                f"future watsonx reasoning prompts for the same product, improving RCA\n"
+                f"quality over time without requiring model retraining.\n"
+                f"{'='*70}\n"
+            )
+        return report
 
-class BobFixAI:
+
+class WMSupportAI:
     """
-    BobFix AI — JIRA-First Engineering Intelligence Agent.
+    IBM webMethods Support Intelligence — JIRA-First Engineering Intelligence Agent.
 
     JIRA-First Flow:
       Ticket → Sync Problem Description to JIRA
@@ -129,7 +148,6 @@ class BobFixAI:
 
     def __init__(self, config: Optional[AppConfig] = None):
         self.config = config or AppConfig()
-        self._setup_logging()
 
         # Initialise all modules
         self.issue_module = IssueUnderstandingModule()
@@ -145,8 +163,16 @@ class BobFixAI:
         self.report_generator = ReportGenerator(
             jira_base_url=self.config.jira.base_url
         )
+        self.semantic = SemanticSearchModule()
+        if self.semantic.is_available():
+            logger.info(
+                "Semantic search available. Index contains %d documents.",
+                self.semantic.document_count(),
+            )
+        else:
+            logger.info("Semantic search unavailable (dependencies not installed).")
 
-        logger.info("BobFix AI (JIRA-First) initialised.")
+        logger.info("webMethods Support Intelligence initialised.")
 
     def analyze(
         self,
@@ -156,7 +182,7 @@ class BobFixAI:
         extra_context: Optional[str] = None,
         jira_key: Optional[str] = None,
         sync_description: bool = False,
-    ) -> BobFixReport:
+    ) -> WMSupportReport:
         """
         JIRA-First primary entry point.
 
@@ -215,7 +241,30 @@ class BobFixAI:
         # Step 2 — Jira Search (similar historical defects)
         # ----------------------------------------------------------------
         defects = self.jira.search_defects(issue)
-        logger.info("Found %d similar Jira defects.", len(defects))
+        logger.info("Found %d similar Jira defects via JQL.", len(defects))
+
+        # ----------------------------------------------------------------
+        # Step 2b — Semantic Search (vector similarity, runs when index exists)
+        # ----------------------------------------------------------------
+        semantic_hits = []
+        if self.semantic.is_available() and self.semantic.index_is_populated():
+            semantic_hits = self.semantic.search(issue.normalized_summary)
+            logger.info(
+                "Semantic search returned %d hits (before merge).", len(semantic_hits)
+            )
+            defects = merge_jql_and_semantic(
+                defects, semantic_hits, issue,
+                max_results=self.config.max_defects_to_analyze * 2,
+            )
+            logger.info(
+                "Merged result set: %d defects (JQL + semantic).", len(defects)
+            )
+        else:
+            if self.semantic.is_available():
+                logger.info(
+                    "Semantic index is empty — run with --build-index to populate it. "
+                    "Falling back to JQL results only."
+                )
 
         # ----------------------------------------------------------------
         # Step 3 — Knowledge Extraction
@@ -287,7 +336,7 @@ class BobFixAI:
 
         problem_summary = self._build_problem_summary(issue, defects, investigation)
 
-        return BobFixReport(
+        return WMSupportReport(
             problem_summary=problem_summary,
             issue=issue,
             defects=defects,
@@ -333,9 +382,3 @@ class BobFixAI:
         match = re.search(r"\b([A-Z]{2,8}-\d{1,8})\b", text)
         return match.group(1) if match else None
 
-    def _setup_logging(self) -> None:
-        logging.basicConfig(
-            level=getattr(logging, self.config.log_level.upper(), logging.INFO),
-            format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-            datefmt="%Y-%m-%d %H:%M:%S",
-        )

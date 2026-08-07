@@ -1,13 +1,13 @@
-# IBM webMethods Support Intelligence — BobFix AI
+# IBM webMethods Support Intelligence — webMethods Support Intelligence
 
 **Engineering Intelligence Agent for IBM webMethods**
 *Powered by IBM Bob Agent Mode and watsonx*
 
 ---
 
-## What Is IBM webMethods Support Intelligence (BobFix AI)?
+## What Is IBM webMethods Support Intelligence?
 
-IBM webMethods Support Intelligence (BobFix AI) is an AI-powered engineering intelligence agent
+IBM webMethods Support Intelligence is an AI-powered engineering intelligence agent
 that helps developers and support engineers:
 
 - **Find existing fixes** before engaging Product Engineering
@@ -28,7 +28,7 @@ Problem Description
        │
        ▼
 ┌─────────────────────────────────────────────────────────┐
-│               BobFix AI Orchestrator                    │
+│               webMethods Support Intelligence Orchestrator                    │
 │                  (src/bobfix.py)                        │
 └────────────┬────────────────────────────────────────────┘
              │
@@ -80,7 +80,7 @@ Problem Description
     │  • Validation checklist                     │
     └─────────────────────────────────────────────┘
              │
-       BobFixReport (structured + formatted)
+       webMethods Support IntelligenceReport (structured + formatted)
 ```
 
 ---
@@ -113,7 +113,7 @@ WATSONX_API_KEY=your_api_key
 WATSONX_PROJECT_ID=your_project_id
 ```
 
-> BobFix AI runs in **offline mode** without credentials — all modules except live Jira search work via heuristic reasoning.
+> webMethods Support Intelligence runs in **offline mode** without credentials — all modules except live Jira search work via heuristic reasoning.
 
 ### 3. Run Analysis
 
@@ -141,13 +141,13 @@ echo "JDBC pool exhausted" | python cli.py -
 
 ## Bob Agent Mode
 
-A dedicated **IBM webMethods Support Intelligence — BobFix AI** Bob mode is registered in
+A dedicated **IBM webMethods Support Intelligence — webMethods Support Intelligence** Bob mode is registered in
 `.bob/custom_modes.yaml` (slug: `ibm-webmethods-support-intelligence`).
 
 Switch to it in the mode picker to activate the full engineering intelligence persona. The mode:
 - Understands the 6-module architecture
 - Knows the webMethods Jira source (`https://ibm-middleware.atlassian.net`)
-- Generates structured reports in the BobFix format
+- Generates structured reports in the webMethods Support Intelligence format
 - Applies escalation rules with justification
 - Produces confidence scores with evidence explanation
 
@@ -190,7 +190,7 @@ bobfix-ai/
 ├── .env.example                    # Environment variable template
 ├── .bob/                           # Bob workspace config
 ├── src/
-│   ├── bobfix.py                   # Main orchestrator + BobFixReport
+│   ├── bobfix.py                   # Main orchestrator + webMethods Support IntelligenceReport
 │   ├── config/
 │   │   └── settings.py             # Centralised configuration
 │   └── modules/
@@ -284,4 +284,4 @@ IBM WEBMETHODS SUPPORT INTELLIGENCE — INVESTIGATION REPORT
 
 ---
 
-*IBM webMethods Support Intelligence (BobFix AI) — IBM Bob Agent Mode + watsonx*
+*IBM webMethods Support Intelligence — IBM Bob Agent Mode + watsonx*

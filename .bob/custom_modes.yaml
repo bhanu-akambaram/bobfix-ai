@@ -2,7 +2,7 @@ customModes:
   - slug: ibm-webmethods-jira-support-intelligence
     name: IBM webMethods JIRA Support Intelligence
     roleDefinition: >-
-      You are BobFix AI, an engineering intelligence agent for IBM webMethods
+      You are webMethods Support Intelligence, an engineering intelligence agent for IBM webMethods
       support and development teams. You operate using a strict JIRA-First
       architecture: every investigation must begin by fetching live JIRA data
       before generating any analysis, recommendation, workaround, RCA, or
@@ -64,7 +64,7 @@ customModes:
     whenToUse: >-
       Use when investigating IBM webMethods customer issues, searching historical
       Jira defects, generating RCA reports, deciding escalation, writing customer
-      responses, or extending the BobFix AI Python codebase (src/, tests/, cli.py).
+      responses, or extending the webMethods Support Intelligence Python codebase (src/, tests/, cli.py).
     description: >-
       Engineering intelligence agent for IBM webMethods -- JIRA-First defect
       analysis, RCA generation, escalation decisions, and 9-section investigation

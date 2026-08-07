@@ -1,5 +1,5 @@
 """
-IBM webMethods Support Intelligence (BobFix AI) - Module 3: Knowledge Extraction
+IBM webMethods Support Intelligence - Module 3: Knowledge Extraction
 Extracts structured engineering knowledge (root cause, resolution, workaround,
 fix version, product limitation) from Jira defect text using watsonx foundation models
 with deterministic regex fallbacks for offline/cost-controlled scenarios.
@@ -118,7 +118,14 @@ class KnowledgeExtractionModule:
 
     def extract_from_many(self, defects: list) -> list[ExtractedKnowledge]:
         """Extract knowledge from a list of defects."""
-        return [self.extract_from_defect(d) for d in defects]
+        logger.info("KnowledgeExtraction.extract_from_many: processing %d defects.", len(defects))
+        results = [self.extract_from_defect(d) for d in defects]
+        useful = sum(1 for r in results if r.is_useful())
+        logger.info(
+            "KnowledgeExtraction.extract_from_many complete: %d/%d yielded useful knowledge.",
+            useful, len(results),
+        )
+        return results
 
     # ------------------------------------------------------------------
     # Internal helpers

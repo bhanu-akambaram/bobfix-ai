@@ -1,5 +1,5 @@
 """
-IBM webMethods Support Intelligence (BobFix AI) - Report Generator
+IBM webMethods Support Intelligence - Report Generator
 Produces the STANDARD 9-SECTION INVESTIGATION REPORT (project baseline).
 
 MANDATORY REPORT STRUCTURE — DO NOT REORDER, RENAME, ADD, OR REMOVE SECTIONS:
@@ -39,7 +39,7 @@ _HEADER = (
 )
 _FOOTER = (
     _LINE70 + "\n"
-    "IBM webMethods Support Intelligence (BobFix AI) -- IBM Bob Agent Mode + watsonx\n"
+    "IBM webMethods Support Intelligence -- IBM Bob Agent Mode + watsonx\n"
     + _LINE70
 )
 
@@ -86,7 +86,7 @@ class ReportGenerator:
     ) -> str:
         """
         Generate the mandatory 9-section investigation report.
-        This is the canonical output for every BobFix AI investigation.
+        This is the canonical output for every webMethods Support Intelligence investigation.
         Section order, titles, and numbering are immutable.
         """
         s1  = self._section_1_problem(investigation, issue)
@@ -107,7 +107,7 @@ class ReportGenerator:
         )
 
     # ------------------------------------------------------------------
-    # Legacy compatibility — still called by BobFixReport.format_report()
+    # Legacy compatibility — still called by WMSupportReport.format_report()
     # All delegate to generate_standard_report or produce supplementary blocks.
     # ------------------------------------------------------------------
 

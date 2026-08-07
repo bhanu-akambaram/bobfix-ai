@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feedback Loop — Sample Output Walkthrough</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #1f2328;
+    background: #ffffff;
+  }
+  .container { max-width: 820px; margin: 0 auto; padding: 32px 28px 56px; }
+
+  .page-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #1f2328;
+    margin-bottom: 6px;
+  }
+  .page-subtitle {
+    font-size: 13px;
+    color: #57606a;
+    margin-bottom: 36px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #e5e7eb;
+  }
+
+  /* ── Flow diagram ── */
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 0 0 36px;
+    flex-wrap: wrap;
+  }
+  .flow-node {
+    flex: 1;
+    min-width: 110px;
+    background: #f7f8fa;
+    border: 1px solid #e5e7eb;
+    border-radius: 5px;
+    padding: 10px 12px 9px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .flow-node .fn-label {
+    font-weight: 700;
+    font-size: 11px;
+    color: #3b82d4;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: block;
+  }
+  .flow-node p { color: #374151; font-size: 12px; }
+  .flow-arrow {
+    width: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #3b82d4;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .flow-node.highlight { background: #eef4ff; border-color: #bfcfee; }
+  .flow-node.improved  { background: #f0fdf4; border-color: #86efac; }
+
+  /* ── Step ── */
+  .step { margin-bottom: 36px; }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: #1a1a2e;
+    color: #7fbbee;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-title { font-size: 15px; font-weight: 700; color: #1f2328; }
+  .step-desc {
+    font-size: 13px;
+    color: #57606a;
+    margin: 0 0 12px 40px;
+  }
+
+  /* ── Terminal ── */
+  .terminal { background: #0d1117; border-radius: 7px; overflow: hidden; margin-bottom: 8px; }
+  .terminal-bar {
+    background: #1c2128;
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+  .terminal-label { margin-left: 6px; font-size: 11px; color: #57606a; font-family: "Consolas", monospace; }
+  .terminal-body {
+    padding: 16px 20px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: #c9d1de;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+  .cmd   { color: #7fbbee; }
+  .ok    { color: #4caf78; }
+  .warn  { color: #f0c060; }
+  .hi    { color: #ff8c69; }
+  .dim   { color: #57606a; }
+  .sep   { color: #3b82d4; }
+  .lbl   { color: #c4b5fd; font-weight: 700; }
+
+  /* ── Annotation ── */
+  .annotation {
+    background: #f0f9ff;
+    border-left: 3px solid #3b82d4;
+    border-radius: 0 5px 5px 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #1e3a5f;
+    margin: 10px 0 0;
+  }
+  .annotation strong { color: #1a3160; }
+  .annotation code {
+    background: #dbeafe;
+    border-radius: 3px;
+    padding: 1px 4px;
+    font-family: "Consolas", monospace;
+    font-size: 12px;
+    color: #1e40af;
+  }
+
+  /* ── Before / After ── */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 10px 0 0;
+  }
+  @media (max-width: 580px) { .compare { grid-template-columns: 1fr; } }
+  .compare-box { border-radius: 6px; padding: 14px 16px; font-size: 13px; line-height: 1.65; }
+  .before { background: #fff5f5; border: 1px solid #fca5a5; }
+  .after  { background: #f0fdf4; border: 1px solid #86efac; }
+  .compare-box .label-tag {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 8px; display: block;
+  }
+  .before .label-tag { color: #b91c1c; }
+  .after  .label-tag { color: #15803d; }
+  .compare-box p { color: #374151; }
+  .compare-box code {
+    background: #f0f2f5; border: 1px solid #e5e7eb; border-radius: 3px;
+    padding: 1px 4px; font-family: "Consolas", monospace; font-size: 12px;
+  }
+
+  /* ── JSONL block ── */
+  .jsonl-block {
+    background: #0d1117; border-radius: 6px; padding: 16px 20px;
+    font-family: "Consolas", monospace; font-size: 12px; line-height: 1.7;
+    color: #c9d1de; overflow-x: auto; margin: 10px 0 0; white-space: pre-wrap;
+  }
+  .jk { color: #7fbbee; }
+  .js { color: #a5d6a7; }
+  .jb { color: #ff8c69; }
+  .jp { color: #c9d1de; }
+
+  /* ── Prompt injection ── */
+  .prompt-block {
+    background: #0d1117; border-radius: 6px; padding: 16px 20px;
+    font-family: "Consolas", monospace; font-size: 12px; line-height: 1.75;
+    overflow-x: auto; margin: 10px 0 0; white-space: pre-wrap;
+  }
+  .pm { color: #c9d1de; }
+  .pi { color: #c4b5fd; }
+  .pb { color: #7fbbee; }
+
+  /* ── Stats table ── */
+  .stats-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0 0; }
+  .stats-table th {
+    background: #1a1a2e; color: #c9d1de; padding: 8px 14px;
+    text-align: left; font-size: 11px; letter-spacing: 0.05em;
+  }
+  .stats-table td { padding: 8px 14px; border-bottom: 1px solid #e5e7eb; color: #374151; }
+  .stats-table tr:nth-child(even) td { background: #f7f8fa; }
+
+  hr { border: none; border-top: 1px solid #e5e7eb; margin: 32px 0; }
+
+  .page-footer {
+    border-top: 1px solid #e5e7eb; margin-top: 48px; padding-top: 14px;
+    text-align: center; font-size: 11px; color: #57606a;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="page-title">Feedback Loop &mdash; Sample Output Walkthrough</div>
+  <div class="page-subtitle">
+    IBM webMethods Support Intelligence &nbsp;&middot;&nbsp;
+    End-to-end: analysis &rarr; correction &rarr; prompt improvement
+  </div>
+
+  <!-- Flow overview -->
+  <div class="flow">
+    <div class="flow-node">
+      <span class="fn-label">Step 1</span>
+      <p>Run analysis<br>get report +<br>session ID</p>
+    </div>
+    <div class="flow-arrow">&rarr;</div>
+    <div class="flow-node highlight">
+      <span class="fn-label">Step 2</span>
+      <p>Engineer reviews<br>RCA, disagrees</p>
+    </div>
+    <div class="flow-arrow">&rarr;</div>
+    <div class="flow-node highlight">
+      <span class="fn-label">Step 3</span>
+      <p>Submit correction<br>via CLI &rarr; disk</p>
+    </div>
+    <div class="flow-arrow">&rarr;</div>
+    <div class="flow-node improved">
+      <span class="fn-label">Step 4</span>
+      <p>Correction injected<br>into watsonx prompt</p>
+    </div>
+    <div class="flow-arrow">&rarr;</div>
+    <div class="flow-node improved">
+      <span class="fn-label">Step 5</span>
+      <p>Improved RCA<br>no retraining</p>
+    </div>
+  </div>
+
+  <!-- ── Step 1 ── -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Run analysis &mdash; report ends with the FEEDBACK section</div>
+    </div>
+    <div class="step-desc">Engineer submits a problem description. The 9-section report is printed. A FEEDBACK section is appended automatically at the bottom.</div>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+        <span class="terminal-label">bash &mdash; initial analysis</span>
+      </div>
+      <div class="terminal-body"><span class="cmd">$ python cli.py "Integration Server JDBC connections exhausted during peak load [JDBC.0001]"</span>
+
+<span class="sep">======================================================================</span>
+IBM WEBMETHODS SUPPORT INTELLIGENCE -- INVESTIGATION REPORT
+<span class="sep">======================================================================</span>
+
+4. Root Cause
+<span class="dim">----------------------------------------</span>
+Confirmed Root Cause:
+<span class="warn">  Not Available</span>
+
+Suspected Root Cause:
+<span class="warn">  Based on 3 similar historical defect(s), the most likely cause matches</span>
+<span class="warn">  the pattern in WMIO-4821: IS JDBC pool not recovering after adapter timeout.</span>
+
+Root Cause Confidence: Medium
+
+<span class="dim">  ... sections 5-9 omitted for brevity ...</span>
+
+<span class="sep">======================================================================</span>
+<span class="lbl">FEEDBACK -- RCA Correction</span>
+<span class="sep">======================================================================</span>
+Session ID : <span class="hi">3f9a12b7e041</span>
+
+If the Root Cause above is incorrect or incomplete, submit a correction:
+<span class="ok">  python cli.py --feedback 3f9a12b7e041 "&lt;your corrected root cause&gt;"</span>
+
+Your correction will be stored and injected as a few-shot example into
+future watsonx reasoning prompts for the same product, improving RCA
+quality over time without requiring model retraining.
+<span class="sep">======================================================================</span></div>
+    </div>
+    <div class="annotation">
+      <strong>Session ID <code>3f9a12b7e041</code></strong> is a 12-character UUID prefix unique to this analysis run.
+      It links the AI's RCA draft to the engineer's correction, even across separate terminal sessions.
+    </div>
+  </div>
+
+  <!-- ── Step 2 ── -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Engineer reviews Section 4 &mdash; Root Cause &mdash; and disagrees</div>
+    </div>
+    <div class="step-desc">The AI produced a generic "pool not recovering after adapter timeout" summary. The engineer knows the real cause from reviewing server logs and the IS flow service.</div>
+
+    <div class="compare">
+      <div class="compare-box before">
+        <span class="label-tag">AI Draft RCA (Section 4)</span>
+        <p>Based on 3 similar historical defect(s), the most likely cause matches the pattern in WMIO-4821: IS JDBC pool not recovering after adapter timeout.</p>
+      </div>
+      <div class="compare-box after">
+        <span class="label-tag">Engineer's Corrected RCA</span>
+        <p>Root cause: JDBC connection not returned to pool when a Flow service throws an unchecked exception inside the SEQUENCE step &mdash; the adapter's <code>finally</code> block is bypassed. Connections accumulate until pool max (<code>maxConnections=10</code>) is reached. Fix: set <code>releaseOnExit=true</code> or wrap SEQUENCE in a try/finally service.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Step 3 ── -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Submit correction via CLI &mdash; validated and persisted</div>
+    </div>
+    <div class="step-desc">Engineer passes the session ID and their corrected text. The store validates it, classifies the edit as substantive, and appends a record to disk.</div>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+        <span class="terminal-label">bash &mdash; submit correction</span>
+      </div>
+      <div class="terminal-body"><span class="cmd">$ python cli.py --feedback 3f9a12b7e041 \
+    "Root cause: JDBC connection not returned to pool when a Flow service \
+throws an unchecked exception inside the SEQUENCE step -- the adapter's \
+finally block is bypassed. Connections accumulate until pool max \
+(maxConnections=10) is reached. Fix: set releaseOnExit=true or wrap \
+SEQUENCE in a try/finally service."</span>
+
+<span class="ok">Correction recorded for session 3f9a12b7e041.</span>
+Total corrections in store : 1
+Substantive corrections    : 1
+
+This correction will be surfaced as a few-shot example in future
+watsonx reasoning prompts for the same product, improving RCA
+quality over time without requiring model retraining.</div>
+    </div>
+    <div class="annotation">
+      <strong>Substantive = 1</strong> because the character-edit distance between the AI draft and the engineer's text exceeds the 20-character threshold.
+      Minor edits (punctuation, whitespace, typos) are stored for audit but never injected into prompts.
+    </div>
+  </div>
+
+  <!-- ── Persisted JSONL ── -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background:#065f46;color:#6ee7b7;">&#10003;</div>
+      <div class="step-title">Record persisted to <code>.feedback/rca_feedback.jsonl</code></div>
+    </div>
+    <div class="step-desc">One JSON line appended to the store. Append-only, human-readable, importable into any database.</div>
+
+    <div class="jsonl-block"><span class="jp">{</span>
+  <span class="jk">"session_id"</span><span class="jp">:</span>       <span class="js">"3f9a12b7e041"</span><span class="jp">,</span>
+  <span class="jk">"product"</span><span class="jp">:</span>          <span class="js">"Integration Server"</span><span class="jp">,</span>
+  <span class="jk">"component"</span><span class="jp">:</span>        <span class="js">"JDBC Layer"</span><span class="jp">,</span>
+  <span class="jk">"failure_pattern"</span><span class="jp">:</span>  <span class="js">"Connection Pool Exhaustion"</span><span class="jp">,</span>
+  <span class="jk">"original_rca"</span><span class="jp">:</span>     <span class="js">"Based on 3 similar historical defect(s), the most likely cause matches the pattern in WMIO-4821: IS JDBC pool not recovering after adapter timeout."</span><span class="jp">,</span>
+  <span class="jk">"corrected_rca"</span><span class="jp">:</span>    <span class="js">"Root cause: JDBC connection not returned to pool when a Flow service throws an unchecked exception inside the SEQUENCE step -- the adapter's finally block is bypassed. Connections accumulate until pool max (maxConnections=10) is reached. Fix: set releaseOnExit=true or wrap SEQUENCE in a try/finally service."</span><span class="jp">,</span>
+  <span class="jk">"timestamp"</span><span class="jp">:</span>        <span class="js">"2025-07-15T09:42:17.831204+00:00"</span><span class="jp">,</span>
+  <span class="jk">"is_substantive"</span><span class="jp">:</span>   <span class="jb">true</span>
+<span class="jp">}</span></div>
+  </div>
+
+  <!-- ── Step 4 ── -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">Next analysis for Integration Server &mdash; correction injected into watsonx prompt</div>
+    </div>
+    <div class="step-desc">A different engineer runs a new JDBC case the following week. The store finds 1 substantive correction for "Integration Server" and prepends it automatically before the current case context.</div>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+        <span class="terminal-label">bash &mdash; next analysis (different case, same product)</span>
+      </div>
+      <div class="terminal-body"><span class="cmd">$ python cli.py "IS JDBC pool exhausted after 10.15 upgrade -- 10 connections lost"</span></div>
+    </div>
+
+    <div class="prompt-block"><span class="pb">-- watsonx prompt sent to IBM Granite (with injection) -------------------------</span>
+
+<span class="pm">You are a Senior Software Engineering analyst specializing in webMethods products.</span>
+
+<span class="pi">Prior engineer corrections for similar issues (use as guidance):
+
+Correction 1 [JDBC Layer -- Connection Pool Exhaustion]:
+  AI Draft RCA:  Based on 3 similar historical defect(s), the most likely
+                 cause matches the pattern in WMIO-4821: IS JDBC pool not
+                 recovering after adapter timeout.
+  Corrected RCA: Root cause: JDBC connection not returned to pool when a
+                 Flow service throws an unchecked exception inside the
+                 SEQUENCE step -- the adapter's finally block is bypassed.
+                 Connections accumulate until pool max (maxConnections=10)
+                 is reached. Fix: set releaseOnExit=true or wrap SEQUENCE
+                 in a try/finally service.</span>
+
+<span class="pm">Current Customer Issue:
+IS JDBC connection pool exhausted after upgrade to 10.15 -- 10 connections unavailable
+Error Codes: JDBC.0001
+Failure Patterns: Connection Pool Exhaustion
+Product: Integration Server
+Component: JDBC Layer
+
+Historical Jira Defects:
+- WMIO-4821: IS pool not recovering after adapter timeout [Closed] [Fix: 10.5 Fix 12]
+  Root Cause: Connection leak during adapter timeout processing
+- WMIO-5103: JDBC exhaustion under concurrent IS services [Open]
+
+Based on this evidence, provide a structured analysis.
+Return ONLY the following fields (one per line):
+
+Root Cause:
+Resolution:
+Workaround:
+Fix Version:
+Recurring Pattern:
+Confidence Score (0-100):
+Confidence Explanation:
+
+Analysis:</span>
+
+<span class="pb">---------------------------------------------------------------------------------</span></div>
+    <div class="annotation">
+      <strong>Purple lines</strong> are the injected correction block &mdash; prepended automatically by
+      <code>WatsonxReasoningEngine._watsonx_reason()</code> before the prompt is sent.
+      The model now has a concrete example of what a correct RCA looks like for this product and failure pattern.
+    </div>
+  </div>
+
+  <!-- ── Step 5 ── -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Improved RCA in the new report &mdash; specific, actionable, fix-version aware</div>
+    </div>
+    <div class="step-desc">Granite generates a root cause that mirrors the corrected pattern &mdash; naming the SEQUENCE exception path and the releaseOnExit fix &mdash; rather than the generic "pool not recovering" summary from before.</div>
+
+    <div class="compare">
+      <div class="compare-box before">
+        <span class="label-tag">Before &mdash; no correction in store</span>
+        <p>Suspected Root Cause: Based on 3 similar historical defect(s), the most likely cause matches the pattern in WMIO-4821: IS JDBC pool not recovering after adapter timeout.</p>
+      </div>
+      <div class="compare-box after">
+        <span class="label-tag">After &mdash; correction injected into prompt</span>
+        <p>Suspected Root Cause: JDBC connection leak triggered when a Flow service raises an unchecked exception inside a SEQUENCE step after upgrade to 10.15 &mdash; the adapter's <code>finally</code> block is bypassed, preventing pool return. Connections accumulate to the <code>maxConnections</code> limit. Apply <code>releaseOnExit=true</code> on the JDBC adapter or wrap the SEQUENCE in a try/finally Flow service. Validate against WMIO-4821 fix (10.5 Fix 12).</p>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ── Feedback stats ── -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background:#065f46;color:#6ee7b7;">&#9733;</div>
+      <div class="step-title">View accumulated stats with <code>--feedback-stats</code></div>
+    </div>
+    <div class="step-desc">After several weeks of team use, the lead checks how many corrections have been captured across all products.</div>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+        <span class="terminal-label">bash &mdash; feedback statistics</span>
+      </div>
+      <div class="terminal-body"><span class="cmd">$ python cli.py --feedback-stats</span>
+
+<span class="lbl">FEEDBACK LOOP STATISTICS</span>
+<span class="sep">==================================================</span>
+Total corrections     : 14
+Substantive (&ge;20 char): 11
+Last correction       : 2025-07-22T14:08:33.201400+00:00
+
+By product:
+  API Gateway                          3
+  Integration Server                   7
+  Managed File Transfer                2
+  Universal Messaging                  2</div>
+    </div>
+
+    <table class="stats-table">
+      <thead>
+        <tr><th>Metric</th><th>Value</th><th>Meaning</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Total corrections</td><td>14</td><td>All submissions including minor edits</td></tr>
+        <tr><td>Substantive (injected)</td><td>11</td><td>Edit distance &ge;20 chars &mdash; surfaced in future prompts</td></tr>
+        <tr><td>Minor (not injected)</td><td>3</td><td>Stored for audit, excluded from prompts</td></tr>
+        <tr><td>Integration Server</td><td>7</td><td>Prompts now carry up to 3 JDBC / Flow correction examples</td></tr>
+        <tr><td>API Gateway</td><td>3</td><td>SSL + OAuth patterns captured</td></tr>
+        <tr><td>Managed File Transfer</td><td>2</td><td>SFTP retry patterns captured</td></tr>
+        <tr><td>Universal Messaging</td><td>2</td><td>Cluster reconnect patterns captured</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── JSONL file multi-record ── -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background:#065f46;color:#6ee7b7;">&#10003;</div>
+      <div class="step-title"><code>.feedback/rca_feedback.jsonl</code> &mdash; after 3 corrections (one minor)</div>
+    </div>
+    <div class="step-desc">Each line is one independent record. Append-only. The third record has <code>is_substantive: false</code> and is never injected into prompts.</div>
+
+    <div class="jsonl-block"><span class="dim">// Line 1 -- substantive: IS JDBC fix</span>
+<span class="jp">{</span><span class="jk">"session_id"</span><span class="jp">:</span><span class="js">"3f9a12b7e041"</span><span class="jp">,</span><span class="jk">"product"</span><span class="jp">:</span><span class="js">"Integration Server"</span><span class="jp">,</span><span class="jk">"component"</span><span class="jp">:</span><span class="js">"JDBC Layer"</span><span class="jp">,</span><span class="jk">"failure_pattern"</span><span class="jp">:</span><span class="js">"Connection Pool Exhaustion"</span><span class="jp">,</span><span class="jk">"original_rca"</span><span class="jp">:</span><span class="js">"Based on 3 similar defects..."</span><span class="jp">,</span><span class="jk">"corrected_rca"</span><span class="jp">:</span><span class="js">"Root cause: JDBC connection not returned to pool when a Flow service throws inside SEQUENCE..."</span><span class="jp">,</span><span class="jk">"timestamp"</span><span class="jp">:</span><span class="js">"2025-07-15T09:42:17+00:00"</span><span class="jp">,</span><span class="jk">"is_substantive"</span><span class="jp">:</span><span class="jb">true</span><span class="jp">}</span>
+
+<span class="dim">// Line 2 -- substantive: API Gateway OAuth TTL</span>
+<span class="jp">{</span><span class="jk">"session_id"</span><span class="jp">:</span><span class="js">"a7c3e90d2b15"</span><span class="jp">,</span><span class="jk">"product"</span><span class="jp">:</span><span class="js">"API Gateway"</span><span class="jp">,</span><span class="jk">"component"</span><span class="jp">:</span><span class="js">"OAuth"</span><span class="jp">,</span><span class="jk">"failure_pattern"</span><span class="jp">:</span><span class="js">"Authentication Failure"</span><span class="jp">,</span><span class="jk">"original_rca"</span><span class="jp">:</span><span class="js">"Token validation failure due to clock skew..."</span><span class="jp">,</span><span class="jk">"corrected_rca"</span><span class="jp">:</span><span class="js">"OAuth 401 caused by expired client_credentials grant -- token TTL reduced to 60s in 10.15 by default. Increase via oauth.tokenTTL property or re-register client."</span><span class="jp">,</span><span class="jk">"timestamp"</span><span class="jp">:</span><span class="js">"2025-07-18T11:07:52+00:00"</span><span class="jp">,</span><span class="jk">"is_substantive"</span><span class="jp">:</span><span class="jb">true</span><span class="jp">}</span>
+
+<span class="dim">// Line 3 -- minor edit (trailing dot removed), stored but NOT injected</span>
+<span class="jp">{</span><span class="jk">"session_id"</span><span class="jp">:</span><span class="js">"d1f8b002a993"</span><span class="jp">,</span><span class="jk">"product"</span><span class="jp">:</span><span class="js">"Integration Server"</span><span class="jp">,</span><span class="jk">"component"</span><span class="jp">:</span><span class="js">"JDBC Layer"</span><span class="jp">,</span><span class="jk">"failure_pattern"</span><span class="jp">:</span><span class="js">"Connection Pool Exhaustion"</span><span class="jp">,</span><span class="jk">"original_rca"</span><span class="jp">:</span><span class="js">"Connection not released on timeout."</span><span class="jp">,</span><span class="jk">"corrected_rca"</span><span class="jp">:</span><span class="js">"Connection not released on timeout"</span><span class="jp">,</span><span class="jk">"timestamp"</span><span class="jp">:</span><span class="js">"2025-07-19T08:31:04+00:00"</span><span class="jp">,</span><span class="jk">"is_substantive"</span><span class="jp">:</span><span class="jb">false</span><span class="jp">}</span></div>
+    <div class="annotation">
+      Line 3 has <strong>is_substantive: false</strong> &mdash; the engineer removed only a trailing full stop (edit distance = 1).
+      Stored for audit completeness. Never surfaced in a prompt.
+    </div>
+  </div>
+
+  <footer class="page-footer">
+    IBM webMethods Support Intelligence &mdash; Feedback Loop &nbsp;&middot;&nbsp; Made with IBM Bob
+  </footer>
+
+</div>
+</body>
+</html>
