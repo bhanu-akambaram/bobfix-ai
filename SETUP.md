@@ -20,13 +20,13 @@
 
 ```bash
 git clone <repository-url>
-cd bobfix-ai
+cd ibm-webmethods-jira-support-intelligence
 ```
 
 Or, if you already have the folder, `cd` into it:
 
 ```bash
-cd path/to/bobfix-ai
+cd path/to/ibm-webmethods-jira-support-intelligence
 ```
 
 ---
@@ -65,10 +65,15 @@ This installs:
 | `requests>=2.31.0` | Jira REST API calls |
 | `python-dotenv>=1.0.0` | Loads `.env` credentials at runtime |
 | `ibm-watsonx-ai>=0.2.6` | IBM watsonx AI SDK *(optional — AI reasoning)* |
+| `chromadb>=0.4.22` | Vector store for semantic search *(optional)* |
+| `sentence-transformers>=2.6.0` | Embedding model for semantic search *(optional)* |
 
 > **Offline mode:** If `ibm-watsonx-ai` fails to install (network restrictions, etc.),
 > remove it from `requirements.txt`. webMethods Support Intelligence will fall back to heuristic reasoning
 > automatically — all modules except watsonx AI still operate fully.
+>
+> **Semantic search:** `chromadb` and `sentence-transformers` are also optional. Remove them
+> from `requirements.txt` if not needed. The system falls back to JQL-only search automatically.
 
 ---
 
@@ -167,6 +172,7 @@ LOG_LEVEL=INFO                          # DEBUG | INFO | WARNING | ERROR
 SIMILARITY_THRESHOLD=0.6                # 0.0–1.0 — lower = more results
 MAX_DEFECTS_TO_ANALYZE=10               # Historical defects analysed per query
 ESCALATION_CONFIDENCE_THRESHOLD=0.7    # Below this → escalation recommended
+SEMANTIC_INDEX_PATH=./semantic_index    # Override default vector index location
 ```
 
 ---
@@ -196,8 +202,11 @@ python cli.py "Integration Server JDBC connections exhausted during peak load"
 # With product and version hints
 python cli.py --product "Integration Server" --version "10.5" "JDBC pool exhausted"
 
-# With a specific Jira ticket key
+# With a specific Jira ticket key (JIRA-First: fetches full live ticket data)
 python cli.py --jira-key WMIO-12345 "JDBC pool exhausted"
+
+# Sync customer description back to Jira (requires write PAT)
+python cli.py --jira-key WMIO-12345 --sync-description "Updated problem description"
 
 # With extra context (stack trace, error messages)
 python cli.py --context "[JDBC.0001] Connection unavailable in pool" "DB connections failing"
@@ -214,7 +223,53 @@ echo "JDBC pool exhausted" | python cli.py -
 
 ---
 
-## 7. Bob Agent Mode (IBM Bob Integration)
+## 7. Build the Semantic Vector Index (Optional)
+
+The semantic index enables vector similarity search beyond keyword JQL matching.
+It uses `sentence-transformers/all-MiniLM-L6-v2` (22 MB, downloaded once to
+`~/.cache/huggingface`, then fully offline).
+
+```bash
+# Build index from all configured Jira projects (see JIRA_PROJECTS in .env)
+python cli.py --build-index
+
+# Limit to specific projects
+python cli.py --build-index --index-projects WMIO,BOC,CAT
+
+# Limit number of defects fetched per project (default: 500)
+python cli.py --build-index --index-max-results 200
+```
+
+The index is stored in `./semantic_index/` (SQLite-backed ChromaDB). Re-run
+`--build-index` periodically to pick up new defects. Already-indexed tickets
+are skipped automatically.
+
+> **Fallback:** If `chromadb` or `sentence-transformers` are not installed, the
+> system falls back to JQL-only search automatically — no configuration change needed.
+
+---
+
+## 8. Feedback Loop (Continuous Improvement)
+
+Every report includes a **session ID** printed at the bottom. Use it to submit
+engineer corrections to the AI-generated RCA draft after reviewing the report.
+Substantive corrections are stored in `.feedback/rca_feedback.jsonl` and injected
+as few-shot examples into future watsonx reasoning prompts for the same product.
+
+```bash
+# Submit a correction (quote the corrected RCA)
+python cli.py --feedback abc123def456 "Root cause is a connection leak in the JDBC pool adapter."
+
+# View correction statistics
+python cli.py --feedback-stats
+```
+
+Corrections with fewer than 20 characters of change are stored but not injected
+into prompts (treated as minor edits / typo fixes).
+
+---
+
+## 9. Bob Agent Mode (IBM Bob Integration)
 
 webMethods Support Intelligence ships with a dedicated **IBM Bob** mode registered in `.bob/custom_modes.yaml`.
 
@@ -223,12 +278,12 @@ webMethods Support Intelligence ships with a dedicated **IBM Bob** mode register
 2. Open the **mode picker**
 3. Select **"IBM webMethods Support Intelligence"**
 
-The mode understands the 6-module architecture, applies escalation rules, and
-generates structured 9-section investigation reports in webMethods Support Intelligence format.
+The mode understands the 10-module JIRA-First architecture, applies escalation rules,
+and generates structured 9-section investigation reports in webMethods Support Intelligence format.
 
 ---
 
-## 8. MCP Server Setup (Bob + Jira Integration)
+## 10. MCP Server Setup (Bob + Jira Integration)
 
 The Jira MCP server allows Bob to query Jira directly during agent sessions.
 
@@ -270,30 +325,40 @@ The file is pre-configured. Update the credentials section:
 
 ---
 
-## 9. Project Structure
+## 11. Project Structure
 
 ```
-bobfix-ai/
-├── cli.py                          # Command-line entry point
-├── requirements.txt                # Python dependencies
-├── .env.example                    # Environment variable template
-├── SETUP.md                        # This file
+ibm-webmethods-jira-support-intelligence/
+├── cli.py                              # Command-line entry point
+├── requirements.txt                    # Python dependencies
+├── .env.example                        # Environment variable template
+├── SETUP.md                            # This file
+├── README.md                           # Project overview and architecture
 ├── .bob/
-│   ├── custom_modes.yaml           # IBM Bob mode definition
-│   └── mcp.json                    # Jira MCP server config
+│   ├── custom_modes.yaml               # IBM Bob mode definition
+│   └── mcp.json                        # Jira MCP server config
 ├── src/
-│   ├── bobfix.py                   # Main orchestrator + webMethods Support IntelligenceReport
+│   ├── bobfix.py                       # Main orchestrator (WMSupportAI)
 │   ├── config/
-│   │   └── settings.py             # Centralised configuration
+│   │   ├── settings.py                 # Centralised configuration
+│   │   └── logging_config.py           # Logging setup
 │   └── modules/
-│       ├── issue_understanding.py  # Module 1 — Issue extraction
-│       ├── jira_connector.py       # Module 2 — Jira search
-│       ├── knowledge_extraction.py # Module 3 — Knowledge mining
-│       ├── watsonx_engine.py       # Module 4 — AI reasoning
-│       ├── escalation_advisor.py   # Module 5 — Escalation rules
-│       └── productivity_assistant.py # Module 6 — Dev artefacts
+│       ├── issue_understanding.py      # Module 1 — Issue extraction
+│       ├── jira_investigator.py        # Module 2 — Live JIRA + changelog analysis
+│       ├── jira_connector.py           # Module 3 — JQL search + defect retrieval
+│       ├── semantic_search.py          # Module 4 — ChromaDB vector search
+│       ├── knowledge_extraction.py     # Module 5 — Knowledge mining
+│       ├── watsonx_engine.py           # Module 6 — AI reasoning
+│       ├── escalation_advisor.py       # Module 7 — Escalation rules
+│       ├── analysis_engine.py          # Module 8 — JIRA-driven analysis
+│       ├── report_generator.py         # Module 9 — 9-section report builder
+│       ├── productivity_assistant.py   # Module 10 — Dev artefacts
+│       └── feedback_store.py           # Feedback loop — RCA correction store
+├── semantic_index/                     # ChromaDB vector index (auto-created)
+├── .feedback/                          # Engineer RCA corrections (auto-created)
+│   └── rca_feedback.jsonl
 └── tests/
-    └── test_bobfix.py              # Full test suite (offline)
+    └── test_bobfix.py                  # Full test suite (offline)
 ```
 
 ---
@@ -309,7 +374,8 @@ Run `pip install python-dotenv` or confirm your virtual environment is activated
 - Check that `JIRA_PAT` is set and `JIRA_USER_EMAIL` / `JIRA_API_TOKEN` are left blank (Mode A).
 
 ### Analysis runs in offline mode unexpectedly
-- Run `python -c "from dotenv import dotenv_values; print(dotenv_values('.env'))"` from the `bobfix-ai/` folder to verify `.env` is being loaded.
+- Run `python -c "from dotenv import dotenv_values; print(dotenv_values('.env'))"` from the
+  project folder to verify `.env` is being loaded.
 - Make sure `.env` exists (not just `.env.example`).
 
 ### `UnicodeEncodeError` on Windows terminal
@@ -320,10 +386,20 @@ set the console code page: `chcp 65001` before running.
 This package is optional. Remove it from `requirements.txt` and re-run
 `pip install -r requirements.txt`. webMethods Support Intelligence falls back to heuristic mode automatically.
 
-### Tests fail with import errors
-Ensure you run pytest from the `bobfix-ai/` directory:
+### `chromadb` or `sentence-transformers` install fails
+Both are optional. Remove them from `requirements.txt`. The system will use
+JQL-only search — all other features remain fully functional.
+
+### `--build-index` exits with "Semantic search dependencies not installed"
+Ensure `chromadb` and `sentence-transformers` are installed:
 ```bash
-cd bobfix-ai
+pip install chromadb sentence-transformers
+```
+
+### Tests fail with import errors
+Ensure you run pytest from the project root directory:
+```bash
+cd ibm-webmethods-jira-support-intelligence
 python -m pytest tests/ -v
 ```
 
