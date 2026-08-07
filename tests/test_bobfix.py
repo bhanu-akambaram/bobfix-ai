@@ -1,5 +1,5 @@
 """
-IBM webMethods Support Intelligence (BobFix AI) - Test Suite
+IBM webMethods Support Intelligence - Test Suite
 Tests for all 6 modules using unittest and no external dependencies.
 Mocks are used for Jira and watsonx to enable offline testing.
 """
@@ -650,15 +650,15 @@ class TestProductivityAssistant(unittest.TestCase):
 # Integration test — full pipeline (offline / mock Jira)
 # ---------------------------------------------------------------------------
 
-class TestBobFixAIIntegration(unittest.TestCase):
+class TestWMSupportAIIntegration(unittest.TestCase):
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_full_pipeline_with_results(self, mock_search):
-        from bobfix import BobFixAI, AppConfig
+        from bobfix import WMSupportAI, AppConfig
         mock_search.return_value = [make_defect()]
 
         config = AppConfig()
-        agent = BobFixAI(config)
+        agent = WMSupportAI(config)
         report = agent.analyze(JDBC_DESCRIPTION)
 
         self.assertIsNotNone(report)
@@ -670,20 +670,20 @@ class TestBobFixAIIntegration(unittest.TestCase):
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_full_pipeline_no_jira_results(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = []
 
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze("Unknown service crashing intermittently")
 
         self.assertTrue(report.escalation.escalate)
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_report_format_not_empty(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
 
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         formatted = report.format_report()
 
@@ -694,10 +694,10 @@ class TestBobFixAIIntegration(unittest.TestCase):
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_report_format_includes_query_type(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = []
 
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         formatted = report.format_report()
         # Query type is reflected in section 3 (Analysis) via escalation classification
@@ -706,10 +706,10 @@ class TestBobFixAIIntegration(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_full_pipeline_consulting_query(self, mock_search):
         """Consulting/capability queries should not escalate and should produce customer_response."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = []
 
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(REPROCESSING_DESCRIPTION)
 
         self.assertFalse(report.escalation.escalate)
@@ -719,10 +719,10 @@ class TestBobFixAIIntegration(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_full_pipeline_consulting_report_format(self, mock_search):
         """Formatted report for a consulting query must include the customer response block."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = []
 
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(REPROCESSING_DESCRIPTION)
         formatted = report.format_report()
 
@@ -734,10 +734,10 @@ class TestBobFixAIIntegration(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_full_pipeline_customer_response_email_always_present(self, mock_search):
         """customer_response_email must be present in the report for every analysis."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
 
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         self.assertTrue(len(report.productivity.customer_response_email) > 100)
         d = report.to_dict()
@@ -748,10 +748,10 @@ class TestBobFixAIIntegration(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_full_pipeline_engineering_bug_report_when_escalating(self, mock_search):
         """engineering_bug_report must be present when the pipeline decides to escalate."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = []   # no defects → escalation triggered
 
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze("Unknown crashing service with no history")
         self.assertTrue(report.escalation.escalate)
         self.assertTrue(len(report.productivity.engineering_bug_report) > 200)
@@ -763,10 +763,10 @@ class TestBobFixAIIntegration(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_full_pipeline_engineering_bug_report_empty_when_no_escalation(self, mock_search):
         """engineering_bug_report must be empty when escalation is not needed."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]   # resolved defect → no escalation
 
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         # Known fix exists → escalation.escalate should be False
         if not report.escalation.escalate:
@@ -775,10 +775,10 @@ class TestBobFixAIIntegration(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_full_pipeline_report_format_includes_customer_response_email(self, mock_search):
         """Formatted report must contain the customer response email section."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
 
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         formatted = report.format_report()
         # Standard report section 6 contains customer response
@@ -787,10 +787,10 @@ class TestBobFixAIIntegration(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_full_pipeline_report_format_includes_engineering_bug_report_when_escalating(self, mock_search):
         """Formatted report must contain engineering details section when escalating."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = []
 
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze("Critical unknown crash on Integration Server")
         if report.escalation.escalate:
             formatted = report.format_report()
@@ -1267,73 +1267,73 @@ class TestReportGenerator(unittest.TestCase):
 # JIRA-First: Full pipeline integration (JIRA-first flow)
 # ---------------------------------------------------------------------------
 
-class TestBobFixAIJiraFirst(unittest.TestCase):
+class TestWMSupportAIJiraFirst(unittest.TestCase):
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_report_has_executive_summary(self, mock_search):
         """Full pipeline must produce a non-empty executive summary."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         self.assertTrue(len(report.executive_summary) > 50)
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_report_has_customer_report(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         # customer_report now maps to Section 6 content
         self.assertIn("6. Response for the Customer", report.customer_report)
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_report_has_engineering_report(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         # engineering_report now maps to Section 7 content
         self.assertIn("7. Details for Engineering Team if Qualified to Report", report.engineering_report)
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_report_has_information_gaps(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         self.assertIn("## Information Gaps", report.information_gaps_section)
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_report_has_confidence_assessment(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         self.assertIn("## Confidence Assessment", report.confidence_assessment)
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_report_has_investigation(self, mock_search):
         """Every analysis must include a JiraInvestigation even in offline mode."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = []
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         self.assertIsNotNone(report.investigation)
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_report_has_analysis_result(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         self.assertIsNotNone(report.analysis)
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_to_dict_has_new_sections(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         d = report.to_dict()
         for key in ("executive_summary", "customer_report", "engineering_report",
@@ -1342,9 +1342,9 @@ class TestBobFixAIJiraFirst(unittest.TestCase):
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_format_report_contains_new_sections(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         formatted = report.format_report()
         # All 9 mandatory section titles must be present
@@ -1364,9 +1364,9 @@ class TestBobFixAIJiraFirst(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_key_auto_detected_from_description(self, mock_search):
         """If a JIRA key appears in the description, it should be auto-detected."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = []
-        agent = BobFixAI()
+        agent = WMSupportAI()
         # The investigator will fail to fetch (offline), but the key should be extracted
         report = agent.analyze(
             "Please investigate WMIO-55555: JDBC pool exhausted on Integration Server"
@@ -1377,9 +1377,9 @@ class TestBobFixAIJiraFirst(unittest.TestCase):
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_analysis_result_has_customer_impact(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         self.assertIsNotNone(report.analysis.customer_impact)
         self.assertIn(
@@ -1389,9 +1389,9 @@ class TestBobFixAIJiraFirst(unittest.TestCase):
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_analysis_result_has_recommendations(self, mock_search):
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         rec = report.analysis.recommendations
         self.assertTrue(len(rec.immediate_actions) > 0)
@@ -1400,18 +1400,18 @@ class TestBobFixAIJiraFirst(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_sync_status_always_present(self, mock_search):
         """Sync status must always be logged even in offline mode."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = []
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         self.assertTrue(len(report.investigation.sync_status_message) > 0)
 
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_customer_report_is_customer_safe(self, mock_search):
         """Customer report must not contain engineering-only / internal language."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         report = agent.analyze(JDBC_DESCRIPTION)
         # Customer report should be present (section 6) and customer-safe
         self.assertIn("6. Response for the Customer", report.customer_report)
@@ -1422,9 +1422,9 @@ class TestBobFixAIJiraFirst(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_first_engineering_report_has_changelog_section(self, mock_search):
         """Engineering report includes Changelog Analysis when escalation qualifies or JIRA key present."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = [make_defect()]
-        agent = BobFixAI()
+        agent = WMSupportAI()
         # Use a JIRA key to force full engineering section (qualify=True regardless of escalation)
         report = agent.analyze(JDBC_DESCRIPTION, extra_context="Ref: BOC-99")
         # Section 7 body depends on qualify flag; always present as a section
@@ -1434,14 +1434,665 @@ class TestBobFixAIJiraFirst(unittest.TestCase):
     @patch("modules.jira_connector.JiraConnector.search_defects")
     def test_jira_key_with_explicit_parameter(self, mock_search):
         """--jira-key parameter is passed through analyze() correctly."""
-        from bobfix import BobFixAI
+        from bobfix import WMSupportAI
         mock_search.return_value = []
-        agent = BobFixAI()
+        agent = WMSupportAI()
         # Pass an explicit key — investigator will try to fetch but fail offline
         report = agent.analyze(JDBC_DESCRIPTION, jira_key="BOC-99999")
         # The investigation should reflect the key that was passed
         self.assertEqual(report.investigation.jira_key, "BOC-99999")
 
 
+# ---------------------------------------------------------------------------
+# Semantic Search Module
+# ---------------------------------------------------------------------------
+
+class TestSemanticSearchModule(unittest.TestCase):
+    """
+    Tests for SemanticSearchModule.
+
+    All tests use a temporary ChromaDB directory so they never pollute the
+    real project index.  The embedding model is mocked so these tests run
+    fully offline without downloading sentence-transformers weights.
+    """
+
+    def _make_module(self, tmp_dir):
+        """Return a SemanticSearchModule pointed at a temp directory."""
+        from modules.semantic_search import SemanticSearchModule
+        return SemanticSearchModule(index_dir=tmp_dir)
+
+    @staticmethod
+    def _close_module(module):
+        """
+        Release ChromaDB file handles before the temp directory is deleted.
+        ChromaDB's PersistentClient holds an open SQLite connection; on Windows
+        this prevents shutil.rmtree from deleting the temp dir unless we
+        explicitly null out the references first.
+        """
+        module._collection = None
+        module._client = None
+        module._available = False
+
+    def _patch_embedder(self, module):
+        """
+        Replace the lazy embedder with a deterministic mock.
+        Each text produces a 384-dim float vector derived from its hash so
+        two different texts yield different (but reproducible) vectors.
+        """
+        import math
+
+        class _FakeEmbedder:
+            def encode(self, texts, show_progress_bar=False):
+                import numpy as np
+                result = []
+                for text in texts:
+                    seed = hash(text) % (2 ** 31)
+                    rng = np.random.default_rng(seed)
+                    vec = rng.standard_normal(384).astype("float32")
+                    vec /= np.linalg.norm(vec) + 1e-8
+                    result.append(vec)
+                return np.array(result)
+
+        module._embedder = _FakeEmbedder()
+
+    # ------------------------------------------------------------------
+    # Availability checks (no chromadb / no sentence-transformers)
+    # ------------------------------------------------------------------
+
+    def test_module_instantiates_without_error(self):
+        """SemanticSearchModule must import and instantiate without raising."""
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            from modules.semantic_search import SemanticSearchModule
+            m = SemanticSearchModule(index_dir=tmp)
+            # _available may be True or False depending on installed packages
+            self.assertIsInstance(m.is_available(), bool)
+            self._close_module(m)
+
+    # ------------------------------------------------------------------
+    # Tests that require chromadb to be installed
+    # ------------------------------------------------------------------
+
+    def _skip_if_unavailable(self, module):
+        if not module.is_available():
+            self.skipTest(
+                "chromadb / sentence-transformers not installed — skipping semantic tests. "
+                "Install with: pip install chromadb sentence-transformers"
+            )
+
+    def test_index_is_empty_after_init(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self.assertFalse(m.index_is_populated())
+            self.assertEqual(m.document_count(), 0)
+            self._close_module(m)
+
+    def test_index_defects_returns_count(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            defects = [make_defect(f"WMIO-{i}") for i in range(5)]
+            count = m.index_defects(defects)
+            self.assertEqual(count, 5)
+            self.assertEqual(m.document_count(), 5)
+            self._close_module(m)
+
+    def test_index_is_populated_after_indexing(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            m.index_defects([make_defect()])
+            self.assertTrue(m.index_is_populated())
+            self._close_module(m)
+
+    def test_duplicate_defects_not_reindexed(self):
+        """Indexing the same key twice must not increase document count."""
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            defect = make_defect("WMIO-DUPE")
+            m.index_defects([defect])
+            count_after_second = m.index_defects([defect])
+            self.assertEqual(count_after_second, 0)
+            self.assertEqual(m.document_count(), 1)
+            self._close_module(m)
+
+    def test_search_returns_results(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            defects = [make_defect(f"WMIO-{i}") for i in range(3)]
+            m.index_defects(defects)
+            results = m.search("JDBC connection pool exhaustion under peak load")
+            self.assertGreater(len(results), 0)
+            self._close_module(m)
+
+    def test_search_returns_semantic_search_results(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            m.index_defects([make_defect("WMIO-100")])
+            results = m.search("connection exhausted")
+            from modules.semantic_search import SemanticSearchResult
+            self.assertIsInstance(results[0], SemanticSearchResult)
+            self._close_module(m)
+
+    def test_search_result_has_required_fields(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            m.index_defects([make_defect("WMIO-200")])
+            result = m.search("JDBC pool")[0]
+            self.assertEqual(result.key, "WMIO-200")
+            self.assertTrue(len(result.summary) > 0)
+            self.assertGreaterEqual(result.semantic_score, 0.0)
+            self.assertLessEqual(result.semantic_score, 1.0)
+            self._close_module(m)
+
+    def test_search_respects_top_k(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            defects = [make_defect(f"WMIO-{i}") for i in range(10)]
+            m.index_defects(defects)
+            results = m.search("connection pool", top_k=3)
+            self.assertLessEqual(len(results), 3)
+            self._close_module(m)
+
+    def test_search_returns_empty_when_index_empty(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            results = m.search("any query on empty index")
+            self.assertEqual(results, [])
+            self._close_module(m)
+
+    def test_clear_index_resets_count(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            m.index_defects([make_defect()])
+            m.clear_index()
+            self.assertEqual(m.document_count(), 0)
+            self._close_module(m)
+
+    def test_result_to_dict_has_retrieval_method(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            m.index_defects([make_defect("WMIO-300")])
+            result = m.search("JDBC")[0]
+            d = result.to_dict()
+            self.assertEqual(d["retrieval_method"], "semantic")
+            self.assertIn("semantic_score", d)
+            self.assertIn("key", d)
+            self._close_module(m)
+
+    def test_metadata_fix_versions_round_trip(self):
+        """Fix version pipe-encoding must survive the metadata round-trip."""
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            m = self._make_module(tmp)
+            self._skip_if_unavailable(m)
+            self._patch_embedder(m)
+            defect = make_defect("WMIO-400", fix_versions=["10.5 Fix 12", "10.7 Fix 3"])
+            m.index_defects([defect])
+            result = m.search("JDBC")[0]
+            self.assertIn("10.5 Fix 12", result.fix_versions)
+            self.assertIn("10.7 Fix 3", result.fix_versions)
+            self._close_module(m)
+
+
+# ---------------------------------------------------------------------------
+# merge_jql_and_semantic utility
+# ---------------------------------------------------------------------------
+
+class TestMergeJqlAndSemantic(unittest.TestCase):
+    """Tests for the merge_jql_and_semantic() utility function."""
+
+    def setUp(self):
+        from modules.issue_understanding import IssueUnderstandingModule
+        self.issue = IssueUnderstandingModule().extract(JDBC_DESCRIPTION)
+
+    def test_jql_only_results_returned_when_no_semantic(self):
+        from modules.semantic_search import merge_jql_and_semantic
+        jql = [make_defect(f"WMIO-{i}") for i in range(3)]
+        merged = merge_jql_and_semantic(jql, [], self.issue)
+        self.assertEqual(len(merged), 3)
+
+    def test_semantic_only_hit_added_to_results(self):
+        from modules.semantic_search import merge_jql_and_semantic, SemanticSearchResult
+        jql = [make_defect("WMIO-001")]
+        sem_hit = SemanticSearchResult(
+            key="WMIO-999",
+            summary="New defect found by semantic search",
+            description_excerpt="Connection starvation at peak throughput",
+            fix_versions=["10.7 Fix 1"],
+            status="Closed",
+            resolution="Fixed",
+            components=["Integration Server"],
+            url="https://ibm-middleware.atlassian.net/browse/WMIO-999",
+            semantic_score=0.92,
+        )
+        merged = merge_jql_and_semantic(jql, [sem_hit], self.issue)
+        keys = [d.key for d in merged]
+        self.assertIn("WMIO-999", keys)
+
+    def test_duplicate_key_not_doubled(self):
+        """A key present in both JQL and semantic results must appear only once."""
+        from modules.semantic_search import merge_jql_and_semantic, SemanticSearchResult
+        jql = [make_defect("WMIO-SHARED")]
+        sem_hit = SemanticSearchResult(
+            key="WMIO-SHARED",
+            summary="Same defect via semantic",
+            description_excerpt="",
+            fix_versions=[],
+            status="Closed",
+            resolution="Fixed",
+            components=[],
+            url="",
+            semantic_score=0.88,
+        )
+        merged = merge_jql_and_semantic(jql, [sem_hit], self.issue)
+        keys = [d.key for d in merged]
+        self.assertEqual(keys.count("WMIO-SHARED"), 1)
+
+    def test_merged_result_honours_max_results(self):
+        from modules.semantic_search import merge_jql_and_semantic, SemanticSearchResult
+        jql = [make_defect(f"WMIO-{i}") for i in range(10)]
+        sem = [
+            SemanticSearchResult(
+                key=f"SEM-{i}", summary=f"Semantic {i}", description_excerpt="",
+                fix_versions=[], status="Closed", resolution="Fixed",
+                components=[], url="", semantic_score=0.5,
+            )
+            for i in range(10)
+        ]
+        merged = merge_jql_and_semantic(jql, sem, self.issue, max_results=5)
+        self.assertLessEqual(len(merged), 5)
+
+    def test_high_semantic_score_promotes_result(self):
+        """A semantic-only hit with a very high score should outrank a low-relevance JQL hit."""
+        from modules.semantic_search import merge_jql_and_semantic, SemanticSearchResult
+        # JQL hit with low relevance
+        low_jql = make_defect("WMIO-LOW")
+        low_jql.relevance_score = 0.1
+        # Semantic-only hit with high score
+        high_sem = SemanticSearchResult(
+            key="SEM-HIGH",
+            summary="Highly similar defect found only by semantic search",
+            description_excerpt="",
+            fix_versions=[],
+            status="Closed",
+            resolution="Fixed",
+            components=[],
+            url="",
+            semantic_score=0.95,
+        )
+        merged = merge_jql_and_semantic([low_jql], [high_sem], self.issue)
+        # SEM-HIGH combined score = 0.6*0 + 0.4*0.95 = 0.38
+        # WMIO-LOW combined score = 0.6*0.1 + 0.4*0  = 0.06
+        # SEM-HIGH should come first
+        self.assertEqual(merged[0].key, "SEM-HIGH")
+
+
+# ---------------------------------------------------------------------------
+# Semantic search integration with WMSupportAI.analyze()
+# ---------------------------------------------------------------------------
+
+class TestWMSupportAISemanticIntegration(unittest.TestCase):
+    """
+    Tests that WMSupportAI.analyze() correctly calls the semantic module and
+    merges results.  The SemanticSearchModule is mocked so these tests
+    run fully offline with no real ChromaDB / embedding model.
+    """
+
+    @patch("modules.jira_connector.JiraConnector.search_defects")
+    def test_semantic_results_merged_when_available(self, mock_search):
+        """When the semantic module returns hits, they should appear in report.defects."""
+        from bobfix import WMSupportAI
+        from modules.semantic_search import SemanticSearchResult
+
+        mock_search.return_value = [make_defect("WMIO-JQL")]
+
+        sem_hit = SemanticSearchResult(
+            key="WMIO-SEM",
+            summary="Semantic hit — resource starvation at throughput peak",
+            description_excerpt="",
+            fix_versions=["10.7 Fix 2"],
+            status="Closed",
+            resolution="Fixed",
+            components=["Integration Server"],
+            url="https://ibm-middleware.atlassian.net/browse/WMIO-SEM",
+            semantic_score=0.91,
+        )
+
+        agent = WMSupportAI()
+
+        with patch.object(agent.semantic, "is_available", return_value=True), \
+             patch.object(agent.semantic, "index_is_populated", return_value=True), \
+             patch.object(agent.semantic, "search", return_value=[sem_hit]):
+            report = agent.analyze(JDBC_DESCRIPTION)
+
+        keys = [d.key for d in report.defects]
+        self.assertIn("WMIO-JQL", keys)
+        self.assertIn("WMIO-SEM", keys)
+
+    @patch("modules.jira_connector.JiraConnector.search_defects")
+    def test_pipeline_unaffected_when_semantic_unavailable(self, mock_search):
+        """When semantic is unavailable, analysis proceeds using JQL results only."""
+        from bobfix import WMSupportAI
+
+        mock_search.return_value = [make_defect("WMIO-JQL-ONLY")]
+
+        agent = WMSupportAI()
+        with patch.object(agent.semantic, "is_available", return_value=False):
+            report = agent.analyze(JDBC_DESCRIPTION)
+
+        keys = [d.key for d in report.defects]
+        self.assertIn("WMIO-JQL-ONLY", keys)
+        self.assertIsNotNone(report.reasoning)
+        self.assertIsNotNone(report.escalation)
+
+    @patch("modules.jira_connector.JiraConnector.search_defects")
+    def test_pipeline_unaffected_when_index_empty(self, mock_search):
+        """When semantic index is empty, analysis proceeds using JQL results only."""
+        from bobfix import WMSupportAI
+
+        mock_search.return_value = [make_defect("WMIO-JQL-EMPTY-IDX")]
+
+        agent = WMSupportAI()
+        with patch.object(agent.semantic, "is_available", return_value=True), \
+             patch.object(agent.semantic, "index_is_populated", return_value=False):
+            report = agent.analyze(JDBC_DESCRIPTION)
+
+        keys = [d.key for d in report.defects]
+        self.assertIn("WMIO-JQL-EMPTY-IDX", keys)
+
+
+# ---------------------------------------------------------------------------
+# UC10 — Feedback Loop (FeedbackStore)
+# ---------------------------------------------------------------------------
+
+class TestFeedbackStore(unittest.TestCase):
+    """
+    UC10: Engineer corrections to RCA drafts are captured, persisted, and
+    surfaced as few-shot examples in future watsonx prompts.
+    All I/O is redirected to a temporary directory — no disk side-effects.
+    """
+
+    def setUp(self):
+        import tempfile
+        from modules.feedback_store import FeedbackStore
+        self._tmpdir = tempfile.mkdtemp()
+        self.store = FeedbackStore(store_dir=self._tmpdir)
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self._tmpdir, ignore_errors=True)
+
+    # ── Session lifecycle ──────────────────────────────────────────────
+
+    def test_new_session_returns_string_id(self):
+        sid = self.store.new_session(
+            product="Integration Server",
+            component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion",
+            original_rca="Connection not released on timeout.",
+        )
+        self.assertIsInstance(sid, str)
+        self.assertTrue(len(sid) > 0)
+
+    def test_get_session_returns_session_object(self):
+        from modules.feedback_store import FeedbackSession
+        sid = self.store.new_session(
+            product="API Gateway", component="OAuth",
+            failure_pattern="Authentication Failure", original_rca="Token expired."
+        )
+        session = self.store.get_session(sid)
+        self.assertIsInstance(session, FeedbackSession)
+        self.assertEqual(session.product, "API Gateway")
+
+    def test_get_session_returns_none_for_unknown_id(self):
+        self.assertIsNone(self.store.get_session("nonexistent-id"))
+
+    # ── Recording corrections ─────────────────────────────────────────
+
+    def test_record_correction_returns_true_for_valid_session(self):
+        sid = self.store.new_session(
+            product="Integration Server", component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion",
+            original_rca="Connection not released on timeout.",
+        )
+        result = self.store.record_correction(
+            sid,
+            "Root cause: JDBC connection not returned to pool after adapter "
+            "timeout due to missing finally block in IS flow service error handler."
+        )
+        self.assertTrue(result)
+
+    def test_record_correction_persists_to_disk(self):
+        import json, os
+        from pathlib import Path
+        sid = self.store.new_session(
+            product="Integration Server", component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion",
+            original_rca="Connection not released on timeout.",
+        )
+        self.store.record_correction(sid, "Root cause: missing finally block in IS error handler.")
+        feedback_file = Path(self._tmpdir) / "rca_feedback.jsonl"
+        self.assertTrue(feedback_file.exists())
+        with open(feedback_file) as f:
+            record = json.loads(f.read().strip())
+        self.assertEqual(record["session_id"], sid)
+        self.assertIn("missing finally block", record["corrected_rca"])
+
+    def test_duplicate_correction_rejected(self):
+        sid = self.store.new_session(
+            product="Integration Server", component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion",
+            original_rca="Connection not released on timeout.",
+        )
+        self.store.record_correction(sid, "Root cause: missing finally block in error handler.")
+        # Second attempt on the same session should be rejected
+        result = self.store.record_correction(sid, "Another attempt to override.")
+        self.assertFalse(result)
+
+    def test_empty_correction_rejected(self):
+        sid = self.store.new_session(
+            product="Integration Server", component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion",
+            original_rca="Connection not released on timeout.",
+        )
+        result = self.store.record_correction(sid, "")
+        self.assertFalse(result)
+
+    def test_unknown_session_correction_returns_false(self):
+        result = self.store.record_correction("fake-session-id", "Some corrected RCA.")
+        self.assertFalse(result)
+
+    # ── Substantive / minor edit classification ───────────────────────
+
+    def test_substantive_edit_flagged(self):
+        import json
+        from pathlib import Path
+        original = "Connection not released on timeout."
+        corrected = (
+            "Root cause: JDBC connection not returned to pool on adapter timeout "
+            "because the finally block in the IS flow error handler is missing, "
+            "causing pool exhaustion under sustained load."
+        )
+        sid = self.store.new_session(
+            product="Integration Server", component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion", original_rca=original,
+        )
+        self.store.record_correction(sid, corrected)
+        with open(Path(self._tmpdir) / "rca_feedback.jsonl") as f:
+            record = json.loads(f.read().strip())
+        self.assertTrue(record["is_substantive"])
+
+    def test_minor_edit_not_flagged_as_substantive(self):
+        import json
+        from pathlib import Path
+        original = "Connection not released on timeout."
+        # Only punctuation/capitalisation change — < 20 chars different
+        corrected = "Connection not released on timeout"
+        sid = self.store.new_session(
+            product="Integration Server", component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion", original_rca=original,
+        )
+        self.store.record_correction(sid, corrected)
+        with open(Path(self._tmpdir) / "rca_feedback.jsonl") as f:
+            record = json.loads(f.read().strip())
+        self.assertFalse(record["is_substantive"])
+
+    # ── Prompt injection ──────────────────────────────────────────────
+
+    def test_prompt_examples_empty_when_no_corrections(self):
+        result = self.store.build_prompt_examples(product="Integration Server")
+        self.assertEqual(result, "")
+
+    def test_prompt_examples_returned_for_substantive_correction(self):
+        original = "Connection not released on timeout."
+        corrected = (
+            "Root cause: JDBC connection not returned to pool on adapter timeout "
+            "because the finally block in the IS flow error handler is missing."
+        )
+        sid = self.store.new_session(
+            product="Integration Server", component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion", original_rca=original,
+        )
+        self.store.record_correction(sid, corrected)
+        examples = self.store.build_prompt_examples(product="Integration Server")
+        self.assertIn("Correction 1", examples)
+        self.assertIn("missing", examples)
+
+    def test_prompt_examples_exclude_minor_edits(self):
+        original = "Connection not released on timeout."
+        corrected = "Connection not released on timeout"   # trivial
+        sid = self.store.new_session(
+            product="Integration Server", component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion", original_rca=original,
+        )
+        self.store.record_correction(sid, corrected)
+        examples = self.store.build_prompt_examples(product="Integration Server")
+        self.assertEqual(examples, "")
+
+    def test_prompt_examples_scoped_to_product(self):
+        # Add a correction for Integration Server
+        sid = self.store.new_session(
+            product="Integration Server", component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion",
+            original_rca="Connection not released.",
+        )
+        self.store.record_correction(
+            sid,
+            "Root cause: connection not returned to pool due to missing finally block in IS error handler."
+        )
+        # Ask for examples for a different product — should return nothing
+        examples = self.store.build_prompt_examples(product="API Gateway")
+        self.assertEqual(examples, "")
+
+    def test_prompt_examples_capped_at_max(self):
+        """Only the top-3 most recent substantive corrections are returned."""
+        for i in range(5):
+            sid = self.store.new_session(
+                product="Integration Server", component="JDBC Layer",
+                failure_pattern="Connection Pool Exhaustion",
+                original_rca=f"Draft RCA version {i}",
+            )
+            self.store.record_correction(
+                sid,
+                f"Corrected RCA version {i} — root cause is a missing finally block "
+                f"in the IS error handler causing pool exhaustion under sustained load {i}."
+            )
+        examples = self.store.build_prompt_examples(product="Integration Server", max_examples=3)
+        self.assertIn("Correction 1", examples)
+        self.assertIn("Correction 2", examples)
+        self.assertIn("Correction 3", examples)
+        self.assertNotIn("Correction 4", examples)
+
+    # ── Statistics ────────────────────────────────────────────────────
+
+    def test_stats_empty_store(self):
+        stats = self.store.stats()
+        self.assertEqual(stats["total"], 0)
+        self.assertEqual(stats["substantive"], 0)
+        self.assertIsNone(stats["last_correction"])
+
+    def test_stats_after_correction(self):
+        sid = self.store.new_session(
+            product="Integration Server", component="JDBC Layer",
+            failure_pattern="Connection Pool Exhaustion",
+            original_rca="Connection not released on timeout.",
+        )
+        self.store.record_correction(
+            sid,
+            "Root cause: connection not returned to pool due to missing finally block."
+        )
+        stats = self.store.stats()
+        self.assertEqual(stats["total"], 1)
+        self.assertIn("Integration Server", stats["by_product"])
+        self.assertIsNotNone(stats["last_correction"])
+
+    # ── ProductivityOutput integration ───────────────────────────────
+
+    def test_productivity_output_has_feedback_session_id(self):
+        from modules.productivity_assistant import ProductivityAssistantModule
+        from unittest.mock import MagicMock
+        assistant = ProductivityAssistantModule()
+        issue = MagicMock()
+        issue.product = "Integration Server"
+        issue.component = "JDBC Layer"
+        issue.version = "10.5"
+        issue.environment = "On-Premise"
+        issue.error_codes = ["JDBC.0001"]
+        issue.failure_patterns = ["Connection Pool Exhaustion"]
+        issue.normalized_summary = "JDBC pool exhausted"
+        issue.raw_description = "JDBC pool exhausted during peak load"
+        issue.is_consulting_query = False
+        reasoning = MagicMock()
+        reasoning.probable_root_cause = "Connection leak"
+        reasoning.resolution_recommendation = "Apply Fix 12"
+        reasoning.workaround = "Increase pool size"
+        reasoning.fix_version = "10.5 Fix 12"
+        reasoning.recurring_pattern_detected = False
+        reasoning.recurring_pattern_description = ""
+        reasoning.confidence_score = 0.85
+        reasoning.confidence_explanation = "Good evidence"
+        escalation = MagicMock()
+        escalation.escalate = False
+        escalation.classification = "Product Defect"
+        escalation.justification = "Known fix"
+        escalation.recommended_next_action = "Apply fix"
+        knowledge = []
+        defects = []
+        output = assistant.generate(issue, defects, knowledge, reasoning, escalation)
+        self.assertTrue(len(output.feedback_session_id) > 0)
+        self.assertIn("feedback_session_id", output.to_dict())
+
+
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()

@@ -1,5 +1,5 @@
 """
-IBM webMethods Support Intelligence (BobFix AI) - Analysis Engine
+IBM webMethods Support Intelligence - Analysis Engine
 JIRA-First Analysis: Evaluates live JIRA investigation data to produce a
 structured AnalysisResult covering:
 
@@ -206,6 +206,10 @@ class AnalysisEngine:
         escalation_decision,     # EscalationDecision
     ) -> AnalysisResult:
         """Primary entry point — produces AnalysisResult from all available evidence."""
+        logger.info(
+            "AnalysisEngine.analyse: jira=%s | defects=%d | knowledge=%d",
+            getattr(investigation, "jira_key", "N/A"), len(defects), len(knowledge_items),
+        )
         result = AnalysisResult()
 
         result.customer_impact = self._assess_customer_impact(
@@ -241,6 +245,13 @@ class AnalysisEngine:
             investigation, issue, result.investigation_quality, escalation_decision
         )
 
+        logger.info(
+            "AnalysisEngine.analyse complete: impact=%s | quality=%s | rca_confidence=%s | gaps=%d",
+            result.customer_impact.impact_level,
+            result.investigation_quality.quality_score,
+            result.root_cause.rca_confidence,
+            len(result.information_gaps),
+        )
         return result
 
     # ------------------------------------------------------------------

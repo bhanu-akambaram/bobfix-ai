@@ -1,4 +1,4 @@
-# BobFix AI — Python Dependencies
+# webMethods Support Intelligence — Python Dependencies
 
 # Jira REST API
 requests>=2.31.0
@@ -8,3 +8,14 @@ ibm-watsonx-ai>=0.2.6
 
 # Environment variable management
 python-dotenv>=1.0.0
+
+# ---------------------------------------------------------------------------
+# Semantic Search (optional — system runs in JQL-only mode without these)
+# Install with: pip install chromadb sentence-transformers
+# ---------------------------------------------------------------------------
+
+# Vector store — SQLite-backed, zero infrastructure required
+chromadb>=0.4.22
+
+# Embedding model — all-MiniLM-L6-v2 (22 MB, CPU-only, fully offline after first download)
+sentence-transformers>=2.6.0

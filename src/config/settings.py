@@ -1,5 +1,5 @@
 """
-BobFix AI - Configuration Settings
+webMethods Support Intelligence - Configuration Settings
 Centralizes all environment-driven configuration.
 
 Authentication modes (mutually exclusive, PAT takes priority):
@@ -10,7 +10,7 @@ How to generate a Jira PAT (works with SAML):
   1. Log into https://ibm-middleware.atlassian.net via your SSO/SAML browser session
   2. Click your avatar -> Manage account -> Security
   3. Under "API tokens" click "Create API token"
-  4. Label it "BobFix AI", copy the token value
+  4. Label it "webMethods Support Intelligence", copy the token value
   5. Set JIRA_PAT=<token> in your .env file
   Note: Do NOT set JIRA_USER_EMAIL or JIRA_API_TOKEN when using PAT mode.
 """

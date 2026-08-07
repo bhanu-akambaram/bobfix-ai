@@ -1,4 +1,4 @@
-# BobFix AI — Installation & Setup Guide
+# webMethods Support Intelligence — Installation & Setup Guide
 
 **IBM webMethods Support Intelligence — Engineering Intelligence Agent**
 
@@ -67,7 +67,7 @@ This installs:
 | `ibm-watsonx-ai>=0.2.6` | IBM watsonx AI SDK *(optional — AI reasoning)* |
 
 > **Offline mode:** If `ibm-watsonx-ai` fails to install (network restrictions, etc.),
-> remove it from `requirements.txt`. BobFix AI will fall back to heuristic reasoning
+> remove it from `requirements.txt`. webMethods Support Intelligence will fall back to heuristic reasoning
 > automatically — all modules except watsonx AI still operate fully.
 
 ---
@@ -101,7 +101,7 @@ IBM's Atlassian Cloud enforces SAML SSO for browser logins. The REST API accepts
 3. Click your **profile avatar** (top-right) → **Manage account**
 4. Go to the **Security** tab
 5. Under **"API tokens"** click **"Create API token"**
-6. Enter label: `BobFix AI` → click **Create**
+6. Enter label: `webMethods Support Intelligence` → click **Create**
 7. **Copy the token value immediately** (shown only once)
 8. Paste it into `.env`:
 
@@ -143,7 +143,7 @@ JIRA_PROJECTS=BOC,BOCII,BICI,IWHI,WB,CAT,CATI,OTN,MWS,YAI,YAIC,NUM,PIE,PIEI,CCE,
 #### watsonx AI Configuration (Optional)
 
 Enables AI-powered pattern correlation, RCA generation, and confidence scoring.
-Without these, BobFix AI uses heuristic reasoning — still fully functional.
+Without these, webMethods Support Intelligence uses heuristic reasoning — still fully functional.
 
 ```dotenv
 WATSONX_API_KEY=<your-api-key>
@@ -216,7 +216,7 @@ echo "JDBC pool exhausted" | python cli.py -
 
 ## 7. Bob Agent Mode (IBM Bob Integration)
 
-BobFix AI ships with a dedicated **IBM Bob** mode registered in `.bob/custom_modes.yaml`.
+webMethods Support Intelligence ships with a dedicated **IBM Bob** mode registered in `.bob/custom_modes.yaml`.
 
 **To activate:**
 1. Open IBM Bob in your editor
@@ -224,7 +224,7 @@ BobFix AI ships with a dedicated **IBM Bob** mode registered in `.bob/custom_mod
 3. Select **"IBM webMethods Support Intelligence"**
 
 The mode understands the 6-module architecture, applies escalation rules, and
-generates structured 9-section investigation reports in BobFix format.
+generates structured 9-section investigation reports in webMethods Support Intelligence format.
 
 ---
 
@@ -282,7 +282,7 @@ bobfix-ai/
 │   ├── custom_modes.yaml           # IBM Bob mode definition
 │   └── mcp.json                    # Jira MCP server config
 ├── src/
-│   ├── bobfix.py                   # Main orchestrator + BobFixReport
+│   ├── bobfix.py                   # Main orchestrator + webMethods Support IntelligenceReport
 │   ├── config/
 │   │   └── settings.py             # Centralised configuration
 │   └── modules/
@@ -318,7 +318,7 @@ set the console code page: `chcp 65001` before running.
 
 ### `ibm-watsonx-ai` install fails
 This package is optional. Remove it from `requirements.txt` and re-run
-`pip install -r requirements.txt`. BobFix AI falls back to heuristic mode automatically.
+`pip install -r requirements.txt`. webMethods Support Intelligence falls back to heuristic mode automatically.
 
 ### Tests fail with import errors
 Ensure you run pytest from the `bobfix-ai/` directory:
@@ -329,4 +329,4 @@ python -m pytest tests/ -v
 
 ---
 
-*IBM webMethods Support Intelligence (BobFix AI) — IBM Bob Agent Mode + watsonx*
+*IBM webMethods Support Intelligence — IBM Bob Agent Mode + watsonx*

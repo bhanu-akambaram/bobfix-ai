@@ -27,3 +27,7 @@ env/
 .coverage
 htmlcov/
 *.log
+
+# ChromaDB / semantic index (runtime data)
+chroma.sqlite3
+semantic_index/

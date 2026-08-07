@@ -1,5 +1,5 @@
 """
-BobFix AI -- Live JIRA connectivity checker.
+webMethods Support Intelligence -- Live JIRA connectivity checker.
 Run from the bobfix-ai/ directory:
     python check_jira.py
 """

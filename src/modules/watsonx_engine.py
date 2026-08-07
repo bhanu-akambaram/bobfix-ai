@@ -1,5 +1,5 @@
 """
-IBM webMethods Support Intelligence (BobFix AI) - Module 4: watsonx Reasoning Engine
+IBM webMethods Support Intelligence - Module 4: watsonx Reasoning Engine
 Uses IBM watsonx foundation models (Granite) to:
   - Correlate multiple Jira defects against the current issue
   - Identify recurring patterns
@@ -12,7 +12,12 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
+from modules.feedback_store import FeedbackStore
+
 logger = logging.getLogger(__name__)
+
+# Module-level singleton — shared with productivity_assistant through import.
+_feedback_store = FeedbackStore()
 
 
 @dataclass
@@ -127,8 +132,17 @@ class WatsonxReasoningEngine:
 
     def _watsonx_reason(self, issue, defects, knowledge_items) -> ReasoningOutput:
         defect_summaries = self._build_defect_context(defects, knowledge_items)
-        prompt = f"""You are a Senior Software Engineering analyst specializing in webMethods products.
 
+        # Inject prior engineer corrections for the same product as few-shot examples.
+        correction_examples = _feedback_store.build_prompt_examples(
+            product=issue.product or ""
+        )
+        correction_block = (
+            f"\n{correction_examples}\n" if correction_examples else ""
+        )
+
+        prompt = f"""You are a Senior Software Engineering analyst specializing in webMethods products.
+{correction_block}
 Current Customer Issue:
 {issue.normalized_summary}
 Error Codes: {", ".join(issue.error_codes) or "None"}

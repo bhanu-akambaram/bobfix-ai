@@ -1,5 +1,5 @@
 """
-IBM webMethods Support Intelligence (BobFix AI) - Module 1: Issue Understanding
+IBM webMethods Support Intelligence - Module 1: Issue Understanding
 Extracts structured information from a free-form problem description using
 NLP keyword matching and pattern recognition against the webMethods product taxonomy.
 """

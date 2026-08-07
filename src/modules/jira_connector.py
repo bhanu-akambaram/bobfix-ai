@@ -1,5 +1,5 @@
 """
-IBM webMethods Support Intelligence (BobFix AI) - Module 2: Jira Intelligence Connector
+IBM webMethods Support Intelligence - Module 2: Jira Intelligence Connector
 Searches IBM webMethods Jira for defects that match the extracted issue.
 Provides semantic keyword search across summaries, descriptions, and comments.
 

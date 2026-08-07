@@ -1,5 +1,5 @@
 """
-IBM webMethods Support Intelligence (BobFix AI) - JIRA Investigation Module
+IBM webMethods Support Intelligence - JIRA Investigation Module
 JIRA-First: Every analysis begins here.
 
 Responsibilities:
@@ -493,7 +493,7 @@ class JiraInvestigator:
                                 {
                                     "type": "text",
                                     "text": (
-                                        f"\n--- BobFix AI: Customer Problem Description ---\n"
+                                        f"\n--- webMethods Support Intelligence: Customer Problem Description ---\n"
                                         f"{customer_description}"
                                     ),
                                 }
