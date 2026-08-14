@@ -40,6 +40,7 @@ Problem Description  +  JIRA Key (optional)
   │  • Product / Component / Version detection      │
   │  • Error code extraction                        │
   │  • Failure pattern recognition                  │
+  │  • Consulting / capability query detection      │
   └────┬────────────────────────────────────────────┘
        │ ExtractedIssue
   ┌────▼────────────────────────────────────────────┐
@@ -56,9 +57,13 @@ Problem Description  +  JIRA Key (optional)
   ┌────▼────────────────────────────────────────────┐
   │  Module 3: Jira Intelligence Connector          │
   │  src/modules/jira_connector.py                  │
-  │  • Multi-strategy JQL search                    │
-  │  • Relevance scoring                            │
-  │  • Defect metadata retrieval                    │
+  │  • 7-strategy JQL search (error codes, failure  │
+  │    patterns, components, keywords, full-text,   │
+  │    fix references, product fallback)            │
+  │  • Relevance scoring (error codes 3×, patterns  │
+  │    2×, keywords 1×, component bonus, resolved   │
+  │    defect bonus)                                │
+  │  • Defect metadata retrieval + ADF text extract │
   └────┬────────────────────────────────────────────┘
        │ [JiraDefect]
   ┌────▼────────────────────────────────────────────┐
@@ -68,6 +73,7 @@ Problem Description  +  JIRA Key (optional)
   │  • Offline-first: all-MiniLM-L6-v2 (22 MB)     │
   │  • Merges with JQL results (0.6 keyword +       │
   │    0.4 semantic combined score)                 │
+  │  • Graceful fallback to JQL-only when missing   │
   └────┬────────────────────────────────────────────┘
        │ merged [JiraDefect]
   ┌────▼────────────────────────────────────────────┐
@@ -91,7 +97,8 @@ Problem Description  +  JIRA Key (optional)
   │  Module 7: Escalation Advisor                   │
   │  src/modules/escalation_advisor.py              │
   │  • Rule-based escalation decision               │
-  │  • Issue classification                         │
+  │  • Issue classification (6 categories)          │
+  │  • Consulting / capability query bypass         │
   └────┬────────────────────────────────────────────┘
        │ EscalationDecision
   ┌────▼────────────────────────────────────────────┐
@@ -117,6 +124,8 @@ Problem Description  +  JIRA Key (optional)
   │  src/modules/productivity_assistant.py          │
   │  • Investigation summary                        │
   │  • RCA draft                                    │
+  │  • Customer response email                      │
+  │  • Engineering bug report (when escalating)     │
   │  • Regression test suggestions                  │
   │  • Validation checklist                         │
   └────┬────────────────────────────────────────────┘
@@ -151,6 +160,11 @@ cp .env.example .env
 ```
 
 **Minimum required** (for live Jira search):
+```
+JIRA_PAT=your_jira_pat_here
+```
+
+Or for non-SSO orgs (Basic Auth):
 ```
 JIRA_USER_EMAIL=your.email@ibm.com
 JIRA_API_TOKEN=your_jira_api_token
@@ -239,29 +253,40 @@ Switch to it in the mode picker to activate the full engineering intelligence pe
 
 ## Supported Products
 
-| Product | Jira Project | Key Components |
-|---|---|---|
-| Integration Server | WMIO, WME | JDBC Layer, JMS, HTTP Transport, Flow Engine, Adapters |
-| API Gateway | AGW | Policy Enforcement, OAuth, Rate Limiting |
-| Universal Messaging | UM | Channels, Queues, Clustering |
-| Managed File Transfer | MFTM | SFTP, FTPS, Transfer Engine |
-| Trading Networks | TN | BizDoc, Partner Routing, EDI/AS2 |
-| My webMethods Server | MWS | Task Engine, Process Engine |
-| Microservices Runtime | WMIO | Container, Kubernetes, Spring Boot |
+| Product | Key Components |
+|---|---|
+| Integration Server | JDBC Layer, JMS, HTTP Transport, Flow Engine, Adapters |
+| API Gateway | Policy Enforcement, OAuth, Rate Limiting |
+| Universal Messaging | Channels, Queues, Clustering |
+| Managed File Transfer | SFTP, FTPS, Transfer Engine |
+| Trading Networks | BizDoc, Partner Routing, EDI/AS2 |
+| My webMethods Server | Task Engine, Process Engine |
+| Microservices Runtime | Container, Kubernetes, Spring Boot |
 
 ---
 
 ## Running Tests
 
 ```bash
-# Using pytest (recommended)
+# Full test suite — recommended
 python -m pytest tests/ -v
 
-# Using unittest
-python -m unittest tests/test_bobfix.py -v
+# Accuracy verification only (search pipeline layer-by-layer)
+python -m pytest tests/test_search_accuracy.py -v
+
+# Original functional test suite only
+python -m pytest tests/test_bobfix.py -v
 ```
 
-Tests run entirely offline — Jira and watsonx are mocked.
+The test suite runs **entirely offline** — Jira and watsonx are mocked.
+**254 tests pass** (186 functional + 68 search accuracy).
+
+### Test Files
+
+| File | Coverage | Tests |
+|---|---|---|
+| `tests/test_bobfix.py` | All 10 modules, full pipeline, JIRA-First, semantic search, feedback loop | 186 |
+| `tests/test_search_accuracy.py` | Layer-by-layer search accuracy: extraction, JQL builder, relevance scoring, semantic retrieval, merge logic, end-to-end | 68 |
 
 ---
 
@@ -272,31 +297,34 @@ ibm-webmethods-jira-support-intelligence/
 ├── cli.py                              # Command-line entry point
 ├── requirements.txt                    # Python dependencies
 ├── .env.example                        # Environment variable template
-├── .bob/                               # Bob workspace config
+├── README.md                           # Project overview and architecture
+├── SETUP.md                            # Installation and configuration guide
+├── .bob/
 │   ├── custom_modes.yaml               # IBM Bob mode definition
 │   └── mcp.json                        # Jira MCP server config
 ├── src/
 │   ├── bobfix.py                       # Main orchestrator (WMSupportAI)
 │   ├── config/
-│   │   ├── settings.py                 # Centralised configuration
+│   │   ├── settings.py                 # Centralised configuration + product/component maps
 │   │   └── logging_config.py           # Logging setup
 │   └── modules/
 │       ├── issue_understanding.py      # Module 1 — Issue extraction
 │       ├── jira_investigator.py        # Module 2 — Live JIRA + changelog analysis
-│       ├── jira_connector.py           # Module 3 — JQL search + defect retrieval
+│       ├── jira_connector.py           # Module 3 — 7-strategy JQL search + relevance scoring
 │       ├── semantic_search.py          # Module 4 — ChromaDB vector search
 │       ├── knowledge_extraction.py     # Module 5 — Knowledge mining
 │       ├── watsonx_engine.py           # Module 6 — AI reasoning
-│       ├── escalation_advisor.py       # Module 7 — Escalation rules
+│       ├── escalation_advisor.py       # Module 7 — Escalation rules + classification
 │       ├── analysis_engine.py          # Module 8 — JIRA-driven analysis
 │       ├── report_generator.py         # Module 9 — 9-section report builder
-│       ├── productivity_assistant.py   # Module 10 — Dev artefacts
+│       ├── productivity_assistant.py   # Module 10 — Dev artefacts + customer response email
 │       └── feedback_store.py           # Feedback loop — RCA correction store
 ├── semantic_index/                     # ChromaDB vector index (auto-created)
 ├── .feedback/                          # Engineer RCA corrections (auto-created)
 │   └── rca_feedback.jsonl
 └── tests/
-    └── test_bobfix.py                  # Full test suite (offline)
+    ├── test_bobfix.py                  # Functional test suite — all 10 modules (186 tests)
+    └── test_search_accuracy.py         # Search accuracy verification suite (68 tests)
 ```
 
 ---
@@ -340,6 +368,8 @@ IBM WEBMETHODS SUPPORT INTELLIGENCE -- INVESTIGATION REPORT
 6. Response for the Customer
    Customer-safe language only. No internal notes or confidential details.
    Status, Impact, Workaround, Fix Version, Next Steps.
+   For consulting / capability queries: full capability guidance with
+   platform-specific instructions and API references.
 
 7. Details for Engineering Team if Qualified to Report
    Full technical detail: changelog analysis, evidence, defect table,
@@ -375,9 +405,21 @@ IBM WEBMETHODS SUPPORT INTELLIGENCE -- INVESTIGATION REPORT
 |---|---|
 | Known fix + historical resolution exist | Do Not Escalate |
 | Product limitation confirmed | Do Not Escalate |
+| Consulting / capability query | Do Not Escalate — answer with guidance |
 | No similar defects found | Escalate |
 | Defects found but no fix version | Escalate |
 | Recurring pattern (3+ defects) | Escalate |
+
+### Issue Classification Categories
+
+| Classification | Meaning |
+|---|---|
+| `Product Defect` | A confirmed software defect with a known or suspected fix |
+| `Configuration Issue` | Misconfiguration on the customer side |
+| `Product Capability Question` | A "can it do X?" question — no defect involved |
+| `Consulting Requirement` | Implementation guidance / how-to question |
+| `Product Limitation` | A known platform boundary, not a fixable defect |
+| `Documentation Gap` | The feature exists but is underdocumented |
 
 ---
 
@@ -387,7 +429,12 @@ The system includes an optional **vector similarity search layer** built on
 ChromaDB and `sentence-transformers/all-MiniLM-L6-v2` (22 MB, fully offline
 after the first download). When the index is populated, every query runs both
 JQL keyword search and semantic search, then merges and re-ranks results using
-a combined score (60% keyword relevance + 40% semantic similarity).
+a **combined score: 60% keyword relevance + 40% semantic similarity**.
+
+| Retrieval path | Score weight | Score range |
+|---|---|---|
+| JQL keyword hit (error codes 3×, patterns 2×, keywords 1×, component bonus) | 60% | 0.0 – 1.0 |
+| Semantic cosine similarity (`all-MiniLM-L6-v2`) | 40% | 0.0 – 1.0 |
 
 Enable it by running `python cli.py --build-index` after installation.
 If `chromadb` and `sentence-transformers` are not installed, the system falls
@@ -403,6 +450,22 @@ Substantive corrections (≥ 20 characters changed) are stored in
 `.feedback/rca_feedback.jsonl` and injected as few-shot examples into future
 watsonx reasoning prompts for the same product, improving accuracy over time
 without retraining.
+
+---
+
+## Search Accuracy
+
+The search pipeline is validated by a dedicated accuracy test suite
+(`tests/test_search_accuracy.py`, 68 tests) that verifies each layer independently:
+
+| Layer | What is verified |
+|---|---|
+| Issue extraction | Product, component, error code, failure pattern, version, environment, consulting query detection — 0 false positives, 0 stopword leakage |
+| JQL query builder | 7 strategies fire correctly; stopwords never appear as JQL terms; no duplicate queries |
+| Relevance scoring | Error code matches score > 0.5; resolved defects with fix versions score higher than open; unrelated defects score < 0.5; score bounded [0, 1] |
+| Semantic retrieval | JDBC query returns JDBC defect first; SSL query returns SSL defect first; OOM query returns OOM defect first; scores bounded [0, 1]; top result has highest score |
+| Merge logic | No duplicate keys; high-semantic hits rank above low-relevance JQL hits; dual-path hits rank highest; `max_results` cap respected |
+| End-to-end | Mock defect reaches report; consulting queries never escalate; correct product/component/error codes flow through; `normalized_summary` format correct |
 
 ---
 

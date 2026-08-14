@@ -67,6 +67,7 @@ This installs:
 | `ibm-watsonx-ai>=0.2.6` | IBM watsonx AI SDK *(optional — AI reasoning)* |
 | `chromadb>=0.4.22` | Vector store for semantic search *(optional)* |
 | `sentence-transformers>=2.6.0` | Embedding model for semantic search *(optional)* |
+| `pytest>=7.0.0` | Test runner *(dev only)* |
 
 > **Offline mode:** If `ibm-watsonx-ai` fails to install (network restrictions, etc.),
 > remove it from `requirements.txt`. webMethods Support Intelligence will fall back to heuristic reasoning
@@ -140,7 +141,7 @@ JIRA_BASE_URL=https://ibm-middleware.atlassian.net
 JIRA_MAX_RESULTS=20
 
 # Comma-separated list of Jira project keys to search
-JIRA_PROJECTS=BOC,BOCII,BICI,IWHI,WB,CAT,CATI,OTN,MWS,YAI,YAIC,NUM,PIE,PIEI,CCE,RGHSUM
+JIRA_PROJECTS=BOC,BOCII,BICI,IWHI,WB,CAT,CATI,OTN,MWS,YAI,YAIC,NUM,PIE,PIEI,CCE,RGHSUM,SUM,SBP
 ```
 
 ---
@@ -182,14 +183,24 @@ SEMANTIC_INDEX_PATH=./semantic_index    # Override default vector index location
 Run the built-in test suite (fully offline — Jira and watsonx are mocked):
 
 ```bash
-# Using pytest (recommended)
+# Full suite (recommended) — 254 tests
 python -m pytest tests/ -v
 
-# Using unittest
-python -m unittest tests/test_bobfix.py -v
+# Functional tests only
+python -m pytest tests/test_bobfix.py -v
+
+# Search accuracy verification only
+python -m pytest tests/test_search_accuracy.py -v
 ```
 
-All tests should pass. No credentials are required for tests.
+All 254 tests should pass. No credentials are required.
+
+### What the tests cover
+
+| File | Coverage | Tests |
+|---|---|---|
+| `test_bobfix.py` | All 10 modules, full pipeline, JIRA-First flow, semantic search, feedback loop | 186 |
+| `test_search_accuracy.py` | Layer-by-layer search accuracy: extraction, JQL builder, relevance scoring, semantic retrieval, merge logic, end-to-end | 68 |
 
 ---
 
@@ -242,7 +253,7 @@ python cli.py --build-index --index-max-results 200
 
 The index is stored in `./semantic_index/` (SQLite-backed ChromaDB). Re-run
 `--build-index` periodically to pick up new defects. Already-indexed tickets
-are skipped automatically.
+are skipped automatically (upsert behaviour).
 
 > **Fallback:** If `chromadb` or `sentence-transformers` are not installed, the
 > system falls back to JQL-only search automatically — no configuration change needed.
@@ -306,7 +317,7 @@ The file is pre-configured. Update the credentials section:
       "command": "mcp-atlassian",
       "args": [
         "--jira-url", "https://ibm-middleware.atlassian.net",
-        "--jira-projects-filter", "BICI,BOCII,CATI,PIEI,BOC,CAT,IWHI,PIE,WB,YAI,YAIC,MWS,NUM,OTN,CCE",
+        "--jira-projects-filter", "BICI,BOCII,CATI,PIEI,BOC,CAT,IWHI,PIE,WB,YAI,YAIC,MWS,NUM,OTN,CCE,SUM,SBP",
         "--read-only"
       ],
       "env": {
@@ -340,25 +351,26 @@ ibm-webmethods-jira-support-intelligence/
 ├── src/
 │   ├── bobfix.py                       # Main orchestrator (WMSupportAI)
 │   ├── config/
-│   │   ├── settings.py                 # Centralised configuration
+│   │   ├── settings.py                 # Centralised configuration + product/component maps
 │   │   └── logging_config.py           # Logging setup
 │   └── modules/
 │       ├── issue_understanding.py      # Module 1 — Issue extraction
 │       ├── jira_investigator.py        # Module 2 — Live JIRA + changelog analysis
-│       ├── jira_connector.py           # Module 3 — JQL search + defect retrieval
+│       ├── jira_connector.py           # Module 3 — 7-strategy JQL search + relevance scoring
 │       ├── semantic_search.py          # Module 4 — ChromaDB vector search
 │       ├── knowledge_extraction.py     # Module 5 — Knowledge mining
 │       ├── watsonx_engine.py           # Module 6 — AI reasoning
-│       ├── escalation_advisor.py       # Module 7 — Escalation rules
+│       ├── escalation_advisor.py       # Module 7 — Escalation rules + classification
 │       ├── analysis_engine.py          # Module 8 — JIRA-driven analysis
 │       ├── report_generator.py         # Module 9 — 9-section report builder
-│       ├── productivity_assistant.py   # Module 10 — Dev artefacts
+│       ├── productivity_assistant.py   # Module 10 — Dev artefacts + customer response email
 │       └── feedback_store.py           # Feedback loop — RCA correction store
 ├── semantic_index/                     # ChromaDB vector index (auto-created)
 ├── .feedback/                          # Engineer RCA corrections (auto-created)
 │   └── rca_feedback.jsonl
 └── tests/
-    └── test_bobfix.py                  # Full test suite (offline)
+    ├── test_bobfix.py                  # Functional test suite — all 10 modules (186 tests)
+    └── test_search_accuracy.py         # Search accuracy verification suite (68 tests)
 ```
 
 ---
@@ -401,6 +413,22 @@ Ensure you run pytest from the project root directory:
 ```bash
 cd ibm-webmethods-jira-support-intelligence
 python -m pytest tests/ -v
+```
+
+### `ModuleNotFoundError: No module named 'pytest'`
+```bash
+pip install pytest
+```
+Or install all dev dependencies at once: `pip install -r requirements.txt`
+
+### Semantic index has stale data from a test run
+The `semantic_index/` directory is created and populated by tests. To reset it:
+```bash
+# Remove and let --build-index repopulate from live Jira
+rm -rf semantic_index/
+
+# Or rebuild from live Jira
+python cli.py --build-index
 ```
 
 ---

@@ -381,10 +381,14 @@ class JiraConnector:
             hits += 2
             total_signals += 2
 
-        # Resolved defects with fix versions score slightly higher
+        # Resolved defects with fix versions score slightly higher.
+        # Always add to total_signals (regardless of fix_versions) so that a
+        # defect WITH fix versions receives a genuine score boost rather than
+        # the +1/+1 cancel-out that occurs when both numerator and denominator
+        # grow by the same amount.
+        total_signals += 1
         if defect.fix_versions:
             hits += 1
-            total_signals += 1
 
         if total_signals == 0:
             return 0.3  # Baseline for keyword-matched results
